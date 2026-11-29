@@ -8,7 +8,10 @@ Sources: https://oeis.org/A328982, https://oeis.org/A328196, https://oeis.org/A3
 Credit: @nickLayman
 
 Index zero here corresponds to OEIS index one for both the original sequence
-and its first differences. This shift leaves their sets of values unchanged.
+and its first differences. As in the published A328190 table and the project's
+A328196 statement, the differences themselves are pairwise distinct. This
+condition first matters at 1, 3: choosing 5 would repeat the difference 2,
+whereas the table continues with 7.
 -/
 
 namespace OMA.S_oeis_a328982
@@ -17,9 +20,10 @@ namespace OMA.S_oeis_a328982
 def difference (s : ℕ → ℕ) (i : ℕ) : ℤ := (s (i + 1) : ℤ) - (s i : ℤ)
 
 /-- A328190 is selected from infinite sequences of distinct positive integers
-having no value in common with their first differences. -/
+with distinct first differences and no value in common with those differences. -/
 def admissible (s : ℕ → ℕ) : Prop :=
-  (∀ i, 0 < s i) ∧ Function.Injective s ∧ ∀ i j, (s i : ℤ) ≠ difference s j
+  (∀ i, 0 < s i) ∧ Function.Injective s ∧ Function.Injective (difference s) ∧
+    ∀ i j, (s i : ℤ) ≠ difference s j
 
 /-- The two families whose sorted union is A328982. For positive m, the
 exponent of 2 in m counts the trailing zeros in its binary expansion. -/
