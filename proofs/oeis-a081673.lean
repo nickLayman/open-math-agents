@@ -42,22 +42,16 @@ private theorem term_slide (n j : ℕ) :
       ((j : ℤ) + 1) ^ 2 * term (n + 2) (j + 1) := by
   have hrow1 := choose_raise n (2 * j)
   have hrow2 := choose_raise (n + 1) (2 * j + 1)
-  have hrow :
-      ((n : ℤ) + 2) * ((n : ℤ) + 1) * (n.choose (2 * j) : ℤ) =
-        ((2 : ℤ) * j + 2) * ((2 : ℤ) * j + 1) * ((n + 2).choose (2 * j + 2) : ℤ) := by
-    push_cast at hrow1 hrow2
-    linear_combination ((n : ℤ) + 2) * hrow1 + ((2 : ℤ) * j + 1) * hrow2
   have hmiddle1 := choose_raise (2 * j) j
   rw [Nat.choose_symm_half] at hmiddle1
   have hmiddle2 := choose_raise (2 * j + 1) j
-  have hmiddle :
-      ((2 : ℤ) * j + 2) * ((2 : ℤ) * j + 1) * ((2 * j).choose j : ℤ) =
-        ((j : ℤ) + 1) ^ 2 * ((2 * j + 2).choose (j + 1) : ℤ) := by
-    push_cast at hmiddle1 hmiddle2
-    linear_combination ((2 : ℤ) * j + 2) * hmiddle1 + ((j : ℤ) + 1) * hmiddle2
+  push_cast at hrow1 hrow2 hmiddle1 hmiddle2
   unfold term
   rw [show 2 * (j + 1) = 2 * j + 2 by omega]
-  linear_combination ((2 * j).choose j : ℤ) * hrow + ((n + 2).choose (2 * j + 2) : ℤ) * hmiddle
+  linear_combination ((2 * j).choose j : ℤ) *
+      (((n : ℤ) + 2) * hrow1 + (2 * (j : ℤ) + 1) * hrow2) +
+    ((n + 2).choose (2 * j + 2) : ℤ) *
+      ((2 * (j : ℤ) + 2) * hmiddle1 + ((j : ℤ) + 1) * hmiddle2)
 
 private theorem term_certificate (n j : ℕ) :
     ((n : ℤ) + 2) * (((n : ℤ) + 2) * term (n + 2) j -

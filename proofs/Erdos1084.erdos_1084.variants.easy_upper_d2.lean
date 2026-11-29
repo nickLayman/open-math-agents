@@ -12,23 +12,21 @@ lemma chordlt {x y : ℂ} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
   have hy0 : y ≠ 0 := by
     intro h
     simp [h] at hy
-  have hx_sq : x.re * x.re + x.im * x.im = 1 := by
-    rw [← Complex.normSq_apply, Complex.normSq_eq_norm_sq, hx, one_pow]
-  have hy_sq : y.re * y.re + y.im * y.im = 1 := by
-    rw [← Complex.normSq_apply, Complex.normSq_eq_norm_sq, hy, one_pow]
+  have sq (z : ℂ) (hz : ‖z‖ = 1) : z.re * z.re + z.im * z.im = 1 := by
+    rw [← Complex.normSq_apply, Complex.normSq_eq_norm_sq, hz, one_pow]
   have hdot : Real.cos (x.arg - y.arg) = x.re * y.re + x.im * y.im := by
     rw [Real.cos_sub, Complex.cos_arg hx0, Complex.cos_arg hy0, Complex.sin_arg, Complex.sin_arg]
     simp [hx, hy]
   have hdist_sq : ‖x - y‖ ^ 2 = 2 - 2 * Real.cos (x.arg - y.arg) := by
     rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, Complex.sub_re, Complex.sub_im, hdot]
-    nlinarith only [hx_sq, hy_sq]
+    nlinarith only [sq x hx, sq y hy]
   have hπ := Real.pi_pos
   have hangle_mem : |x.arg - y.arg| ∈ Set.Icc (0 : ℝ) π :=
     ⟨abs_nonneg _, by linarith⟩
   have hpi_mem : π / 3 ∈ Set.Icc (0 : ℝ) π := ⟨by positivity, by linarith⟩
   have hcos := Real.strictAntiOn_cos hangle_mem hpi_mem hangle
   rw [Real.cos_pi_div_three, Real.cos_abs] at hcos
-  exact lt_of_pow_lt_pow_left₀ 2 (by norm_num) (by linarith [hdist_sq])
+  exact lt_of_pow_lt_pow_left₀ 2 (by norm_num) (by linarith)
 
 noncomputable def scoord (z : ℂ) : ℝ :=
   (π - z.arg) / (π / 3)
@@ -115,20 +113,12 @@ lemma cardlt (S : Finset ℝ²) (hS : S.Nonempty)
     obtain ⟨hd_in, hd_unit⟩ := Finset.mem_filter.mp hd
     have hfst : d.out.1 ∈ S := (Finset.mem_sym2_iff.mp hd_in) _ (Sym2.out_fst_mem d)
     have hsnd : d.out.2 ∈ S := (Finset.mem_sym2_iff.mp hd_in) _ (Sym2.out_snd_mem d)
-    let v : ↥S := ⟨d.out.1, hfst⟩
-    let w : ↥S := ⟨d.out.2, hsnd⟩
-    refine Finset.mem_map.mpr ⟨s(v, w), ?_, ?_⟩
-    · apply SimpleGraph.mem_edgeFinset.mpr
-      change G.Adj v w
-      exact hd_unit
-    · change s(d.out.1, d.out.2) = d
-      exact Quot.out_eq d
+    exact Finset.mem_map.mpr
+      ⟨s(⟨d.out.1, hfst⟩, ⟨d.out.2, hsnd⟩), SimpleGraph.mem_edgeFinset.mpr hd_unit, Quot.out_eq d⟩
   have hsum : (∑ v : ↥S, G.degree v) < ∑ _ : ↥S, (6 : ℕ) :=
     Finset.sum_lt_sum (fun v _ => hdeg v) ⟨a, Finset.mem_univ a, by omega⟩
   rw [G.sum_degrees_eq_twice_card_edges] at hsum
-  have hsum_const : (∑ _ : ↥S, (6 : ℕ)) = 6 * S.card := by
-    simp [mul_comm]
-  rw [hsum_const] at hsum
+  simp at hsum
   omega
 
 theorem OMA.solution : type_of% @Erdos1084.erdos_1084.variants.easy_upper_d2 := by

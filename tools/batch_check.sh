@@ -362,6 +362,24 @@ read_extra_lane() {
   fi
 }
 
+# A batch can spend 45 minutes checking after the census. Fetch a later
+# merger checkpoint in a separate Git directory so this read cannot move
+# the worker's main checkout or contend for its shallow-clone lock.
+refresh_reviewed_heads() {
+  local cache="$BC/receipt-refresh.git" url source="$BC/new-reviewed.tsv"
+  url=$(git -C "$WS" remote get-url origin) &&
+    git init -q --bare "$cache" &&
+    GIT_TERMINAL_PROMPT=0 timeout 20 git -C "$cache" fetch -q --depth=1 --no-tags "$url" refs/heads/merger-state || return 1
+  git -C "$cache" cat-file blob FETCH_HEAD:done.list |
+    LC_ALL=C sed -nE 's/^pr\.([1-9][0-9]*)\.([0-9a-f]{40})$/\1\t\2/p' > "$source" || return 1
+  [[ -s "$source" ]] || return 1
+  local previous="$BC/reviewed.tsv"
+  [[ -f "$previous" ]] || previous=/dev/null
+  LC_ALL=C sort -u "$previous" "$source" > "$BC/reviewed.tmp" &&
+    mv "$BC/reviewed.tmp" "$BC/reviewed.tsv" || return 1
+  log "batch: refreshed exact merger receipts from $(git -C "$cache" rev-parse FETCH_HEAD)"
+}
+
 refresh_worker_main() {
   EXTRA_UNTIL=0
   git -C "$WS" fetch -q --depth 1 origin main 2>/dev/null && git -C "$WS" checkout -q -f FETCH_HEAD 2>/dev/null || return 1
@@ -384,6 +402,10 @@ extra_lane_ready() {
 worker() {
   declare -A LANE_ITEM=() LANE_PID=() LANE_T0=()
   local LAST_MAIN=0 LAST_REFS=0 EXTRA_UNTIL=0 L PICKS=0 active occupied
+  local receipt_refresh_at=0
+  if (( SHARDS == 64 && SHARD >= 40 && SHARD < 48 )); then
+    receipt_refresh_at=$(( $(date -u +%s) + 900 ))
+  fi
   local -a SOLO=()
   local -A SHARED_EXTRA=()
   touch "$BC/meta.tsv" "$BC/rej.tsv"
@@ -406,6 +428,10 @@ worker() {
     for L in "${!LANE_PID[@]}"; do kill -0 "${LANE_PID[$L]}" 2>/dev/null || { wait "${LANE_PID[$L]}" 2>/dev/null; finish "$L"; }; done
     if [ "$(date -u +%s)" -ge "$BATCH_DEADLINE" ] || [ -e "$BC/stop" ]; then
       [ "$(busy)" = 0 ] && break; sleep 2; continue
+    fi
+    if (( receipt_refresh_at && EPOCHSECONDS >= receipt_refresh_at )); then
+      receipt_refresh_at=0
+      (refresh_reviewed_heads || log "batch: keeping the census receipts") &
     fi
     # a check to repeat alone: wait until the runner is free, then run it in the foreground
     if (( ${#SOLO[@]} )); then

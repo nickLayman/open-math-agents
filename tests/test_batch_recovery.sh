@@ -79,6 +79,31 @@ echo 'Only the lost decision was checked again, and the new receipt drained it.'
   cmp "$BC/expected" "$BC/new.txt"
 )
 
+# Refresh only exact dispositions. A newer head of the same PR and provisional
+# run markers remain selectable, and a failed read keeps the last good file.
+(
+  export WS="$scratch/worker-repo" BC="$scratch/worker-state"
+  mkdir -p "$BC"
+  git init -q "$WS"
+  git -C "$WS" config user.name test
+  git -C "$WS" config user.email test@example.org
+  git -C "$WS" remote add origin "$WS"
+  printf '9\t%s\n' "$lost" > "$BC/reviewed.tsv"
+  printf 'pr.3.%s\npr.3.short\nb4-0123456789ab.3\n' "$queued" > "$WS/done.list"
+  git -C "$WS" add done.list
+  git -C "$WS" commit -qm checkpoint
+  git -C "$WS" branch merger-state
+  refresh_reviewed_heads
+  printf '3\t%s\n9\t%s\n' "$queued" "$lost" > "$BC/expected"
+  cmp "$BC/expected" "$BC/reviewed.tsv"
+  printf '3 %s m1\n4 %s m2\n' "$reviewed" "$queued" > "$BC/open.txt"
+  printf 'm1\t%s\t1\t1\tproofs/a.lean\t1\nm2\t%s\t2\t1\tproofs/b.lean\t1\n' "$reviewed" "$queued" > "$BC/meta.tsv"
+  [[ $(pick 2) == "3 $reviewed m1" ]]
+  git -C "$WS" branch -D merger-state >/dev/null
+  if refresh_reviewed_heads 2>/dev/null; then exit 1; fi
+  cmp "$BC/expected" "$BC/reviewed.tsv"
+)
+
 # Two shards exchange only complete, unambiguous file routes. Even on a
 # consumer, pick() sees only metadata derived from that shard's own Git refs.
 (

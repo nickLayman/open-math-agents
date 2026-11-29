@@ -185,6 +185,16 @@ build_from_slots() {
   BUILDER=slots; transfer_note=""
 }
 
+transport_retry_mode() {
+  local policy="${GITHUB_WORKSPACE:-}/base/.github/merger-transport-retry"
+  local slot=$1 mode limit expiry extra
+  [[ -n ${GITHUB_WORKSPACE:-} && $slot =~ ^[1-9][0-9]*$ && -r $policy ]] || return 1
+  read -r mode limit expiry extra < "$policy" || return 1
+  [[ ( $mode == use || $mode == complete ) && -z $extra && $limit =~ ^[1-9][0-9]?$ &&
+      $expiry =~ ^[1-9][0-9]{9}$ ]] && (( slot <= limit && ${EPOCHSECONDS:-$(date -u +%s)} < expiry )) || return 1
+  printf '%s\n' "$mode"
+}
+
 # The private slot stays a complete repository. Only this disposable group
 # repository may fetch filtered objects. The group's verified receipts and the
 # ordinary non-forced push share one writer lock on either path.
@@ -199,9 +209,11 @@ try_filtered_group() {
     use) [[ -z $slot_limit ]] || return 1; minimum=4 ;;
     use-triples) [[ -z $slot_limit ]] || return 1; minimum=3 ;;
     use-small)
-      # A failed filtered push sends each verified request through a separate push.
-      # Keep larger groups together on the ordinary transfer.
-      [[ -z $slot_limit ]] && (( ${#REQS[@]} <= 7 )) || return 1
+      [[ -z $slot_limit ]] || return 1
+      if (( ${#REQS[@]} > 7 )); then
+        # Only opted-in recovery leaders can try a larger filtered group.
+        (( ${#REQS[@]} <= 16 )) && [[ $(transport_retry_mode "$slot") == complete ]] || return 1
+      fi
       minimum=4 ;;
     use-slot-objects)
       [[ $slot_limit =~ ^[1-9][0-9]?$ && $limit =~ ^[1-9][0-9]?$ ]] && (( slot_limit <= limit )) || return 1
@@ -313,33 +325,52 @@ log_individual_fallback() {
     "$(date -u +%H:%M:%S)" "$1" "${#REQS[@]}" "$slot" "$BUILDER" "$2" >> "$log" || :
 }
 
+# The filtered checkout owns the verified merge commits and changed trees. Fetch
+# their existing parents into the ordinary checkout and copy only the new Git
+# objects across. The retry can then send the exact same tip from a full store.
+prepare_complete_push() (
+  set -o pipefail
+  local free
+  free=$(df -Pm "$PWD" | awk 'NR == 2 {print $4}') || return 1
+  [[ $free =~ ^[0-9]+$ ]] && (( free >= 4096 )) || return 1
+  timeout 25 $G fetch -q --no-tags --no-write-fetch-head --depth=1 origin "${refs[@]}" || return 1
+  printf '%s\n' "$TIP" "^$MAIN" "${exclude_heads[@]}" |
+    timeout 15 env "${push_env[@]}" $G "${push_context[@]}" pack-objects --revs --stdout |
+    timeout 15 $G index-pack --stdin >/dev/null
+)
+
 # A transport failure can arrive before or after the receiver updates main.
 # Under the writer lock, confirm this exact chain or retry that same chain once.
 # A different main or submitted head always takes the usual fallback.
 recover_group_transport() {
-  local policy="${GITHUB_WORKSPACE:-}/base/.github/merger-transport-retry"
-  local slot="${PWD##*/work_}" mode limit expiry extra request pr head rest lookup live
-  local -a refs=(refs/heads/main) pins=()
-  [[ -n ${GITHUB_WORKSPACE:-} && $BUILDER == filtered && $slot =~ ^[1-9][0-9]*$ && -r $policy ]] || return 1
-  read -r mode limit expiry extra < "$policy" || return 1
-  [[ $mode == use && -z $extra && $limit =~ ^[1-9][0-9]?$ && $expiry =~ ^[1-9][0-9]{9}$ ]] &&
-    (( slot <= limit && ${EPOCHSECONDS:-$(date -u +%s)} < expiry )) || return 1
-  case "$OUT" in *"403"*|*"remote rejected"*|*"unpack failed"*|*"non-fast-forward"*|*"protected branch"*) return 1 ;; esac
+  local slot="${PWD##*/work_}" mode request pr head rest lookup live
+  local -a refs=(refs/heads/main) pins=() exclude_heads=()
+  local pass retry_note=" retried-push"
+  [[ $BUILDER == filtered ]] && mode=$(transport_retry_mode "$slot") || return 1
+  case "$OUT" in *"403"*|*"HTTP 429"*|*"remote rejected"*|*"unpack failed"*|*"non-fast-forward"*|*"protected branch"*) return 1 ;; esac
   case "$OUT" in *"RPC failed"*|*"hung up unexpectedly"*|*"timed out"*) ;; *) return 1 ;; esac
   for request in "${REQS[@]}"; do
     IFS=$'\t' read -r pr head rest < "$Q/req/$request" || return 1
     [[ $pr =~ ^[1-9][0-9]*$ && $head =~ ^[0-9a-f]{40}$ ]] || return 1
-    refs+=("refs/pull/$pr/head"); pins+=("$head"$'\t'"refs/pull/$pr/head")
+    refs+=("refs/pull/$pr/head"); pins+=("$head"$'\t'"refs/pull/$pr/head"); exclude_heads+=("^$head")
   done
-  lookup=$(timeout 6 $G ls-remote --refs origin "${refs[@]}") || return 1
-  live=$(awk -F'\t' '$2 == "refs/heads/main" {print $1}' <<< "$lookup")
-  if [[ $live == "$TIP" ]]; then transfer_note=" confirmed-push"; return 0; fi
-  [[ $live == "$MAIN" ]] || return 1
-  for head in "${pins[@]}"; do grep -Fqx -- "$head" <<< "$lookup" || return 1; done
+  # Check again after fetching full objects. The first attempt may have reached
+  # GitHub during the fetch, or a contributor may have changed their head.
+  for pass in 1 2; do
+    lookup=$(timeout 6 $G ls-remote --refs origin "${refs[@]}") || return 1
+    live=$(awk -F'\t' '$2 == "refs/heads/main" {print $1}' <<< "$lookup")
+    if [[ $live == "$TIP" ]]; then transfer_note=" confirmed-push"; return 0; fi
+    [[ $live == "$MAIN" ]] || return 1
+    for head in "${pins[@]}"; do grep -Fqx -- "$head" <<< "$lookup" || return 1; done
+    if [[ $mode != complete || $pass == 2 ]] || (( ${#REQS[@]} < 8 )); then break; fi
+    prepare_complete_push || return 1
+    push_context=(--no-lazy-fetch); push_env=(); retry_note=" complete-retry"
+  done
   # Never rebuild or force: even a delayed first push and this retry can only
   # publish one set of commits. Recheck main if the second reply is lost too.
+  [[ $(transport_retry_mode "$slot") == "$mode" ]] || return 1
   if timeout 15 env "${push_env[@]}" $G "${push_context[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main" >/dev/null 2>&1; then
-    transfer_note=" retried-push"; return 0
+    transfer_note=$retry_note; return 0
   fi
   lookup=$(timeout 6 $G ls-remote --refs origin refs/heads/main) || return 1
   [[ $lookup == "$TIP"$'\t'refs/heads/main ]] || return 1
@@ -350,6 +381,8 @@ recover_group_transport() {
 lead() {
   local TRY REQS R P H F M PID B64 SRC MAIN TIP C TREE CHANGES RES OUT HEADS INDEX_TIP BUILDER N=0 IDX="$PWD/gm_index_lead"
   local stage="$PWD/gm-filtered.git" transfer_note="" complete_objects=0 individual reason push_refused
+  local leader_slot="${PWD##*/work_}"
+  [[ $leader_slot =~ ^[1-9][0-9]*$ ]] || leader_slot=unknown
   BUILDER=unprepared
   local -a push_context=() push_env=()
   find "$Q/res" -type f -mmin +30 -delete 2>/dev/null   # results nobody came back for
@@ -375,7 +408,7 @@ lead() {
       # trees and blobs (already on GitHub) are not sent again; without it a chain of ten merges uploaded ten trees
       if OUT=$(env "${push_env[@]}" $G "${push_context[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main" 2>&1) || recover_group_transport; then
         N=$(grep -c $'\tOK\t' gm_results)
-        echo "group commit: $N merges in one push ($TIP) fetch=$(echo "$T1 - $T0" | bc)s build=$(echo "$T2 - $T1" | bc)s push=$(echo "$(date +%s.%N) - $T2" | bc)s builder=$BUILDER$transfer_note" >&2
+        echo "group commit: $N merges in one push ($TIP) fetch=$(echo "$T1 - $T0" | bc)s build=$(echo "$T2 - $T1" | bc)s push=$(echo "$(date +%s.%N) - $T2" | bc)s builder=$BUILDER$transfer_note slot=$leader_slot requests=${#REQS[@]}" >&2
       elif [[ ( $BUILDER == filtered || $BUILDER == slots ) && $OUT == *"from promisor remote"* && $OUT == *"unpack failed"* ]]; then
         # The receiver rejected this incomplete pack. Re-read main and rebuild
         # with the ordinary checkout before returning individual receipts.

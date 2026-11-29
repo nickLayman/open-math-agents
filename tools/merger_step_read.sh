@@ -20,9 +20,10 @@ step_read_budget() {
 
 step_read_mode() {
   local slot=$1 mode limit expiry extra until token live now=${EPOCHSECONDS:-$(date -u +%s)}
+  local policy="$ROOT/base/.github/${2:-merger-step-reads}"
   [[ ! -e "$ROOT/budget_low" && -s ${OMA_TOKEN_FILE:-} && -r "$ROOT/step-read-until" &&
-      -r "$ROOT/base/.github/merger-step-reads" ]] || return 1
-  read -r mode limit expiry extra < "$ROOT/base/.github/merger-step-reads" || return 1
+      -r "$policy" ]] || return 1
+  read -r mode limit expiry extra < "$policy" || return 1
   [[ ( $mode == use || $mode == shadow ) && -z $extra && $slot =~ ^[1-9][0-9]*$ &&
      $limit =~ ^[1-9][0-9]?$ && $expiry =~ ^[1-9][0-9]{9}$ ]] && (( slot <= limit && now < expiry )) || return 1
   read -r until token extra < "$ROOT/step-read-until" || return 1

@@ -35,7 +35,14 @@ release_rejected_turn() {
   printf 'none\n' > "$OMA_ORDER_TICKET.path.tmp" && mv -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"
 }
 if release_rejected_turn; then tick nonwriter; fi
-tick pr; gh api "repos/$REPO/pulls/$PR" > pr.json
+tick pr
+if [[ -n ${GITHUB_WORKSPACE:-} && -r "$GITHUB_WORKSPACE/base/.github/merger-pr-reads" ]]; then
+  source base/tools/merger_step_read.sh
+  source base/tools/merger_pr_read.sh
+  read_current_review_pr
+else
+  gh api "repos/$REPO/pulls/$PR" > pr.json
+fi
 [ "$(jq -r .state pr.json)" = open ] || exit 0   # merged or closed meanwhile: nothing to report
 # Only pull requests into main are ever merged or credited: a pull request into another branch runs whatever copy of
 # check-proof that branch holds, which proves nothing.
