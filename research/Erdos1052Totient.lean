@@ -511,10 +511,10 @@ theorem not_kernel_gap {q : ℕ} (hp : q.Prime) (hr : q%3=2) (h5 : q≠5) : ¬q�
     omega
   · exact h5 ((Nat.prime_dvd_prime_iff_eq hp (by decide)).mp hd)
 
-theorem primitive_power_supplier {a d k u p : ℕ} (ha : a ∈ candidates d k)
+theorem primitive_power_witness {a d k u p : ℕ} (ha : a ∈ candidates d k)
     (hd : ¬3∣d) (he : a=2*u) (hu : Odd u) (hp : p.Prime)
     (h5 : p≠5) (exc : p%8=5 ∨ p%8=7) (e : ℕ) (hpu : p^(e+1)∣u) :
-    ∃ q : ℕ, q.Prime ∧ q∣d ∧ q%3=2 ∧ p^(e+1)∣q-1 := by
+    ∃ q : ℕ, q.Prime ∧ q∣d ∧ q%3=2 ∧ q∣4^(p^(e+1))+1 ∧ ¬q∣4^(p^e)+1 ∧ p^(e+1)∣q-1 := by
   have podd : Odd p := hp.odd_of_ne_two (by omega)
   have div : p^e*p∣u := by simpa [pow_succ] using hpu
   obtain ⟨q,hq,hqd,hr,hs,shared⟩ := quotient_supplier ha hd he hu podd.pow div exc
@@ -540,7 +540,7 @@ theorem primitive_power_supplier {a d k u p : ℕ} (ha : a ∈ candidates d k)
     have cop := (hq.coprime_iff_not_dvd.mpr pn).pow_left (e+1)
     rw [cop.gcd_eq_one] at both
     exact not_kernel_gap hq hr hq5 both
-  refine ⟨q,hq,hqd,hr,?_⟩
+  refine ⟨q,hq,hqd,hr,hs,fun h => qp ((Nat.prime_dvd_prime_iff_eq hq hp).mp (shared h)),?_⟩
   by_contra hn
   let g := Nat.gcd (p^(e+1)) (q-1)
   obtain ⟨j,hj,eq⟩ := (Nat.dvd_prime_pow hp).mp (Nat.gcd_dvd_left (p^(e+1)) (q-1))
@@ -577,6 +577,13 @@ theorem primitive_power_supplier {a d k u p : ℕ} (ha : a ∈ candidates d k)
     rw [eqx,one_pow] at castseed
     have hd2 := (ZMod.natCast_eq_zero_iff 2 q).mp (by rw [Nat.cast_ofNat]; exact (one_add_one_eq_two (R:=ZMod q)).symm.trans castseed)
     exact hq2 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).mp hd2)
+
+theorem primitive_power_supplier {a d k u p : ℕ} (ha : a ∈ candidates d k)
+    (hd : ¬3∣d) (he : a=2*u) (hu : Odd u) (hp : p.Prime)
+    (h5 : p≠5) (exc : p%8=5 ∨ p%8=7) (e : ℕ) (hpu : p^(e+1)∣u) :
+    ∃ q : ℕ, q.Prime ∧ q∣d ∧ q%3=2 ∧ p^(e+1)∣q-1 := by
+  obtain ⟨q,hq,hqd,hr,_,_,h⟩ := primitive_power_witness ha hd he hu hp h5 exc e hpu
+  exact ⟨q,hq,hqd,hr,h⟩
 
 theorem exceptional_part_dvd_totient {a d k u : ℕ} (ha : a ∈ candidates d k)
     (hpos : 0<d) (hd : ¬3∣d) (he : a=2*u) (hu : Odd u) :
