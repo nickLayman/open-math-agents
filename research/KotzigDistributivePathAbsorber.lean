@@ -1,0 +1,74 @@
+import research.KotzigPathDistribution
+
+/-! # Distributive absorption by disjoint 695-edge rainbow paths
+
+Finite form of the path-template construction in MPS Lemma 5.6.
+-/
+namespace KotzigDistributivePathAbsorber
+open Finset KotzigReservoir KotzigCoupling KotzigPathAbsorberPack KotzigRandomPathAbsorber
+open KotzigPathDistribution
+
+theorem absorber {n h k b : ℕ} (hn : 0 < n) (large : 100 ≤ n) (hh : 0 < h)
+    (w : Fin n ⊕ Fin (2*n+1) → Bool) (good : Good hn b w)
+    (u v : Fin (3*h) → Fin (2*n+1)) (uv : ∀ i, u i ≠ v i)
+    (X : Finset (Fin (2*n+1))) (endpoints : ∀ i, {u i,v i} ⊆ X)
+    (distinct : Pairwise (fun i j => Disjoint ({u i,v i} : Finset (Fin (2*n+1))) {u j,v j}))
+    (D C : Finset (Fin n)) (dpool : D ⊆ rainbowPool w) (dis : Disjoint D C)
+    (size : D.card+k=3*h) (ks : k ≤ C.card) (cs : C.card ≤ h)
+    (room : X.card+(D ∪ C).card+2194*(3*h) ≤ b) :
+    ∃ U A, U ⊆ bitSet (fun x => w (.inr x)) ∧ Disjoint U X ∧ U.card ≤ 1500*(3*h) ∧
+      A ⊆ rainbowPool w ∧ Disjoint A C ∧ A.card=695*(3*h)-k ∧
+      ∀ F ⊆ C, F.card=k → Paths hn u v U (A ∪ F) := by
+  classical
+  obtain ⟨req,properties,route⟩ := KotzigPalette.assign hh D C dis size ks cs
+  choose c includes using fun i => KotzigPathReservoirPacking.pad large (req i) (properties i).2.2
+  obtain ⟨G,ok,apart⟩ := KotzigPathReservoirPacking.pack hn w good u v uv c X (D ∪ C) room
+  let U := univ.biUnion (fun i => (G i).vertices)
+  let B := univ.biUnion (fun i => (G i).palette)
+  have upool : U ⊆ bitSet (fun x => w (.inr x)) := by
+    intro x hx
+    obtain ⟨i,_,hi⟩ := mem_biUnion.mp hx
+    exact (ok i).2.1 hi
+  have ufresh : Disjoint U X := by
+    apply disjoint_left.mpr
+    intro x hx hX
+    obtain ⟨i,_,hi⟩ := mem_biUnion.mp hx
+    exact disjoint_left.mp (ok i).2.2.2.1 hi hX
+  have usize : U.card ≤ 1500*(3*h) := by
+    simpa [U,Nat.mul_comm] using card_biUnion_le_card_mul univ
+      (fun i => (G i).vertices) 1500 (fun i _ => (ok i).1.vertex_size)
+  have bpool : B ⊆ rainbowPool w := by
+    intro d hd
+    obtain ⟨i,_,hi⟩ := mem_biUnion.mp hd
+    exact (ok i).2.2.1 hi
+  have bfresh : Disjoint B (D ∪ C) := by
+    apply disjoint_left.mpr
+    intro d hd hr
+    obtain ⟨i,_,hi⟩ := mem_biUnion.mp hd
+    exact disjoint_left.mp (ok i).2.2.2.2 hi hr
+  have bsize : B.card=694*(3*h) := by
+    dsimp [B]
+    rw [card_biUnion (fun _ _ _ _ ne => (apart ne).2)]
+    simp only [(fun i => (ok i).1.palette_size),sum_const,card_univ,Fintype.card_fin,smul_eq_mul]
+    omega
+  refine ⟨U,B ∪ D,upool,ufresh,usize,union_subset bpool dpool,
+    disjoint_union_left.mpr ⟨bfresh.mono_right subset_union_right,dis⟩,?_,?_⟩
+  · rw [card_union_of_disjoint (bfresh.mono_right subset_union_left),bsize]
+    omega
+  · intro F fc fs
+    obtain ⟨sel,choice,image⟩ := route F fc fs
+    obtain ⟨P,paths,palettes,colours⟩ := select hn u v c G (fun i => (ok i).1)
+      (D ∪ C) (fun i => (ok i).2.2.2.2) (fun _ _ ne => (apart ne).2)
+      sel (fun i => includes i (choice i)) (fun i => (properties i).2.1 (choice i))
+    have vertices := vertices_apart u v (fun i => (G i).vertices) X P
+      (fun i => (paths i).2.1) (fun i => (paths i).2.2.1)
+      (fun i => (paths i).2.2.2.1) endpoints distinct
+      (fun i => (ok i).2.2.2.1) (fun _ _ ne => (apart ne).1)
+    refine ⟨P,fun i => ⟨(paths i).1,(paths i).2.1,(paths i).2.2.1,?_,
+      (paths i).2.2.2.2⟩,vertices,palettes,?_⟩
+    · intro j
+      exact mem_biUnion.mpr ⟨i,mem_univ _,(paths i).2.2.2.1 j⟩
+    · rw [colours,image]
+      exact (union_assoc B D F).symm
+
+end KotzigDistributivePathAbsorber
