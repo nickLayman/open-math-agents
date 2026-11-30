@@ -1,5 +1,6 @@
 import research.KotzigPathReservoirPacking
 import research.KotzigPalette
+import research.KotzigPathChain
 
 /-! # Select compatible paths from a family of absorbers -/
 namespace KotzigPathDistribution
@@ -87,10 +88,43 @@ def Paths {n m : ℕ} (hn : 0 < n) (u v : Fin m → Fin (2*n+1))
     (∀ i, Function.Injective (P i) ∧ P i 0=u i ∧ P i 695=v i ∧
       (∀ j : Fin 694, P i j.castSucc.succ ∈ V) ∧
       Function.Injective (fun j : Fin 695 => nd n hn (P i j.castSucc) (P i j.succ))) ∧
-    Pairwise (fun i j => Disjoint (univ.image (P i)) (univ.image (P j))) ∧
+    Pairwise (fun i j =>
+      Disjoint (univ.image (fun s : Fin 694 => P i s.castSucc.succ))
+        (univ.image (fun s : Fin 694 => P j s.castSucc.succ))) ∧
     Pairwise (fun i j =>
       Disjoint (univ.image (fun s : Fin 695 => nd n hn (P i s.castSucc) (P i s.succ)))
         (univ.image (fun s : Fin 695 => nd n hn (P j s.castSucc) (P j s.succ)))) ∧
     univ.biUnion (fun i => univ.image (fun j : Fin 695 => nd n hn (P i j.castSucc) (P i j.succ)))=C
+
+theorem Paths.chain {n m : ℕ} (hn : 0 < n) (a : Fin (m+1) ↪ Fin (2*n+1))
+    (V : Finset (Fin (2*n+1))) (C : Finset (Fin n))
+    (fresh : Disjoint V (univ.image a))
+    (paths : Paths hn (fun i => a i.castSucc) (fun i => a i.succ) V C) :
+    ∃ R : Fin (695*m+1) → Fin (2*n+1), Function.Injective R ∧ R 0=a 0 ∧
+      R (Fin.last (695*m))=a (Fin.last m) ∧
+      (∀ j, R j ∈ univ.image a ∪ V) ∧
+      Function.Injective (fun j : Fin (695*m) => nd n hn (R j.castSucc) (R j.succ)) ∧
+      univ.image (fun j : Fin (695*m) => nd n hn (R j.castSucc) (R j.succ))=C := by
+  classical
+  obtain ⟨P,ok,apart,palettes,colours⟩ := paths
+  let W (i : Fin m) := univ.image (fun s : Fin 694 => P i s.castSucc.succ)
+  have inside (i) : W i ⊆ V := by
+    intro x hx
+    obtain ⟨s,_,rfl⟩ := mem_image.mp hx
+    exact (ok i).2.2.2.1 s
+  obtain ⟨R,inj,first,last,cover,rainbow,image⟩ := KotzigPathChain.chain (nd n hn) 695 m a P W
+    (fun i => (ok i).1) (fun i => (ok i).2.1) (fun i => (ok i).2.2.1)
+    (by
+      intro i j
+      have h := support (P i) _ _ (W i) (ok i).2.1 (ok i).2.2.1
+        (fun s => mem_image_of_mem _ (mem_univ s)) (mem_image_of_mem (P i) (mem_univ j))
+      simpa only [mem_union,mem_insert,mem_singleton,or_assoc] using h)
+    (fun i => fresh.mono_left (inside i)) apart (fun i => (ok i).2.2.2.2) palettes
+  refine ⟨R,inj,first,last,?_,rainbow,image.trans colours⟩
+  intro j
+  rcases mem_union.mp (cover j) with h|h
+  · exact mem_union_left _ h
+  · obtain ⟨i,_,hi⟩ := mem_biUnion.mp h
+    exact mem_union_right _ (inside i hi)
 
 end KotzigPathDistribution

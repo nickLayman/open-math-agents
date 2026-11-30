@@ -1,18 +1,17 @@
 import research.KotzigPathDistribution
 
-/-! # Distributive absorption by disjoint 695-edge rainbow paths
+/-! # Distributive absorption by internally disjoint 695-edge rainbow paths
 
 Finite form of the path-template construction in MPS Lemma 5.6.
 -/
 namespace KotzigDistributivePathAbsorber
 open Finset KotzigReservoir KotzigCoupling KotzigPathAbsorberPack KotzigRandomPathAbsorber
-open KotzigPathDistribution
+open KotzigPathDistribution KotzigRandomSwitcher
 
 theorem absorber {n h k b : ℕ} (hn : 0 < n) (large : 100 ≤ n) (hh : 0 < h)
     (w : Fin n ⊕ Fin (2*n+1) → Bool) (good : Good hn b w)
     (u v : Fin (3*h) → Fin (2*n+1)) (uv : ∀ i, u i ≠ v i)
-    (X : Finset (Fin (2*n+1))) (endpoints : ∀ i, {u i,v i} ⊆ X)
-    (distinct : Pairwise (fun i j => Disjoint ({u i,v i} : Finset (Fin (2*n+1))) {u j,v j}))
+    (X : Finset (Fin (2*n+1)))
     (D C : Finset (Fin n)) (dpool : D ⊆ rainbowPool w) (dis : Disjoint D C)
     (size : D.card+k=3*h) (ks : k ≤ C.card) (cs : C.card ≤ h)
     (room : X.card+(D ∪ C).card+2194*(3*h) ≤ b) :
@@ -60,15 +59,47 @@ theorem absorber {n h k b : ℕ} (hn : 0 < n) (large : 100 ≤ n) (hh : 0 < h)
     obtain ⟨P,paths,palettes,colours⟩ := select hn u v c G (fun i => (ok i).1)
       (D ∪ C) (fun i => (ok i).2.2.2.2) (fun _ _ ne => (apart ne).2)
       sel (fun i => includes i (choice i)) (fun i => (properties i).2.1 (choice i))
-    have vertices := vertices_apart u v (fun i => (G i).vertices) X P
-      (fun i => (paths i).2.1) (fun i => (paths i).2.2.1)
-      (fun i => (paths i).2.2.2.1) endpoints distinct
-      (fun i => (ok i).2.2.2.1) (fun _ _ ne => (apart ne).1)
+    have vertices : Pairwise (fun i j =>
+        Disjoint (univ.image (fun s : Fin 694 => P i s.castSucc.succ))
+          (univ.image (fun s : Fin 694 => P j s.castSucc.succ))) := by
+      intro i j ne
+      apply (apart ne).1.mono
+      · intro x hx
+        obtain ⟨s,_,rfl⟩ := mem_image.mp hx
+        exact (paths i).2.2.2.1 s
+      · intro x hx
+        obtain ⟨s,_,rfl⟩ := mem_image.mp hx
+        exact (paths j).2.2.2.1 s
     refine ⟨P,fun i => ⟨(paths i).1,(paths i).2.1,(paths i).2.2.1,?_,
       (paths i).2.2.2.2⟩,vertices,palettes,?_⟩
     · intro j
       exact mem_biUnion.mpr ⟨i,mem_univ _,(paths i).2.2.2.1 j⟩
     · rw [colours,image]
       exact (union_assoc B D F).symm
+
+theorem chain {n h k b : ℕ} (hn : 0 < n) (large : 100 ≤ n) (hh : 0 < h)
+    (w : Fin n ⊕ Fin (2*n+1) → Bool) (good : Good hn b w)
+    (a : Fin (3*h+1) ↪ Fin (2*n+1)) (D C : Finset (Fin n))
+    (dpool : D ⊆ rainbowPool w) (dis : Disjoint D C)
+    (size : D.card+k=3*h) (ks : k ≤ C.card) (cs : C.card ≤ h)
+    (room : (3*h+1)+(D ∪ C).card+2194*(3*h) ≤ b) :
+    ∃ U A, U ⊆ bitSet (fun x => w (.inr x)) ∧ Disjoint U (univ.image a) ∧
+      U.card ≤ 1500*(3*h) ∧ A ⊆ rainbowPool w ∧ Disjoint A C ∧ A.card=695*(3*h)-k ∧
+      ∀ F ⊆ C, F.card=k → ∃ R : Fin (695*(3*h)+1) → Fin (2*n+1),
+        Function.Injective R ∧ R 0=a 0 ∧ R (Fin.last (695*(3*h)))=a (Fin.last (3*h)) ∧
+        (∀ j, R j ∈ univ.image a ∪ U) ∧
+        Function.Injective (fun j : Fin (695*(3*h)) => nd n hn (R j.castSucc) (R j.succ)) ∧
+        univ.image (fun j : Fin (695*(3*h)) => nd n hn (R j.castSucc) (R j.succ))=A ∪ F := by
+  classical
+  have uv (i : Fin (3*h)) : a i.castSucc ≠ a i.succ := by
+    intro eq
+    have val := congrArg Fin.val (a.injective eq)
+    simp only [Fin.val_castSucc,Fin.val_succ] at val
+    omega
+  have cap : (univ.image a).card+(D ∪ C).card+2194*(3*h) ≤ b := by
+    simpa [card_image_of_injective _ a.injective] using room
+  obtain ⟨U,A,up,uf,us,ap,af,ac,paths⟩ := absorber hn large hh w good
+    (fun i => a i.castSucc) (fun i => a i.succ) uv (univ.image a) D C dpool dis size ks cs cap
+  exact ⟨U,A,up,uf,us,ap,af,ac,fun F fc fs => Paths.chain hn a U (A ∪ F) uf (paths F fc fs)⟩
 
 end KotzigDistributivePathAbsorber
