@@ -27,6 +27,45 @@ theorem Family.support {I V K : Type*} {c : V → V → K} {u v : I → V} {U : 
   · exact Or.inr (Or.inl (sl.symm ▸ P.last i))
   exact Or.inr (Or.inr (P.inside i s s0 sl))
 
+theorem of_separate {I V K : Type*} [Fintype I] [DecidableEq V] [DecidableEq K]
+    {k : ℕ} (c : V → V → K) (u v : I → V) (U : Finset V)
+    (R : I → Fin (k+1) → V)
+    (ok : ∀ i, Function.Injective (R i) ∧ R i 0=u i ∧ R i (Fin.last k)=v i ∧
+      (∀ j, j ≠ 0 → j ≠ Fin.last k → R i j ∈ U) ∧
+      Function.Injective (fun j : Fin k => c (R i j.castSucc) (R i j.succ)))
+    (va : Pairwise (fun i j => Disjoint (univ.image (R i)) (univ.image (R j))))
+    (ca : Pairwise (fun i j => Disjoint
+      (univ.image (fun s : Fin k => c (R i s.castSucc) (R i s.succ)))
+      (univ.image (fun s : Fin k => c (R j s.castSucc) (R j s.succ))))) :
+    ∃ P : Family c u v U k, P.palette=univ.biUnion
+      (fun i => univ.image (fun s : Fin k => c (R i s.castSucc) (R i s.succ))) := by
+  classical
+  have vi : Function.Injective (fun p : I × Fin (k+1) => R p.1 p.2) := by
+    intro p q eq
+    change R p.1 p.2=R q.1 q.2 at eq
+    have ij : p.1=q.1 := by
+      by_contra ne
+      exact disjoint_left.mp (va ne) (mem_image_of_mem _ (mem_univ p.2))
+        (eq.symm ▸ mem_image_of_mem _ (mem_univ q.2))
+    have st : p.2=q.2 := (ok p.1).1 (eq.trans (congrArg (fun i => R i q.2) ij.symm))
+    exact Prod.ext ij st
+  have ci : Function.Injective (fun p : I × Fin k => c (R p.1 p.2.castSucc) (R p.1 p.2.succ)) := by
+    intro p q eq
+    change c (R p.1 p.2.castSucc) (R p.1 p.2.succ)=c (R q.1 q.2.castSucc) (R q.1 q.2.succ) at eq
+    have ij : p.1=q.1 := by
+      by_contra ne
+      exact disjoint_left.mp (ca ne) (mem_image_of_mem _ (mem_univ p.2))
+        (eq.symm ▸ mem_image_of_mem _ (mem_univ q.2))
+    have st : p.2=q.2 := (ok p.1).2.2.2.2
+      (eq.trans (congrArg (fun i => c (R i q.2.castSucc) (R i q.2.succ)) ij.symm))
+    exact Prod.ext ij st
+  let P : Family c u v U k := ⟨⟨_,vi⟩,fun i => (ok i).2.1,fun i => (ok i).2.2.1,
+    fun i => (ok i).2.2.2.1,ci⟩
+  refine ⟨P,?_⟩
+  ext d
+  simp only [Family.palette,P,mem_image,mem_univ,true_and,Prod.exists,mem_biUnion]
+  rfl
+
 theorem merge {I J V K : Type*} [Fintype I] [Fintype J] [DecidableEq V] [DecidableEq K] {k : ℕ}
     (c : V → V → K) (ends : ((I ⊕ J) × Fin 2) ↪ V) (U W : Finset V)
     (P : Family c (fun i => ends (.inl i,0)) (fun i => ends (.inl i,1)) U k)
