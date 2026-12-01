@@ -1,12 +1,4 @@
 import FormalConjectures.Arxiv.«2001.02665».RingelConjecture
-import Mathlib
-
-/- Complete local Kotzig formalization, assembled from the preserved research
-and upstream sources. This candidate is not accepted by the project checker. -/
-
-
--- Source module: Arxiv.2001.02665.kotzig_conjecture_large.R1
-section
 /-
 # Reduction of Kotzig's Conjecture for Large n (Montgomery–Pokrovskiy–Sudakov, arXiv:2001.02665)
 
@@ -25,14 +17,59 @@ Unconditionally proved in this reduction file (zero sorry, zero extra defs):
    - H3 (Case C): removing leaves next to vertices with ≥ L(n)^4 leaf-neighbours leaves ≤ n/100
      vertices; proved deterministically in Section 7 of arXiv:2001.02665.
 -/
+/-
+# Bare paths of admissible length in the Kotzig tree-embedding problem
+
+The parent supplies bare paths of dyadic length. Montgomery, Pokrovskiy and
+Sudakov require a multiple of 695 congruent to 7 modulo 12 in Lemma 2.7.
+The first step chooses such a length near the square root of the original
+length and bounds the number of disjoint blocks. The second step is the
+rainbow embedding problem with that family of bare paths available.
+
+Reference: https://arxiv.org/abs/2001.02665
+Credit: @VestigeClub
+-/
+/-
+# Assigning distinct endpoints to prescribed leaf-edge colours
+
+The Case A finishing step of Montgomery, Pokrovskiy and Sudakov asks for a
+perfect rainbow matching from fixed anchors into an available vertex set.
+After assigning one distinct colour to each anchor, the remaining choices
+are its two signed endpoints. Hall's condition has a dual form: no set of
+vertices can contain the entire candidate sets of more anchors than its
+size. A pointwise bound of two on endpoint multiplicity suffices when both
+signs at each anchor lie in the available vertex set.
+
+Source: A proof of Ringel's conjecture, https://arxiv.org/abs/2001.02665 .
+-/
+/-
+# A finite colour switcher for the Kotzig tree embedding
+
+Deterministic part of Lemma 4.1 of Montgomery, Pokrovskiy and Sudakov,
+*A proof of Ringel's conjecture*, https://arxiv.org/abs/2001.02665 .
+Links on consecutive anchors can use the same auxiliary colour at either end.
+Choosing a distinguished anchor then chooses exactly one end of each link.
+-/
+/-
+Adapted from Ringel/TreeStructure.lean, walidelkersh/Ringel, revision
+7fc71bb1d1cfb2bccef85ccc17f2d5fbf1bc61a1. Licensed under the Apache
+License, Version 2.0 (see LICENSE). The imports and namespace here target
+the Left to Solve toolchain. These auxiliary proofs are prior work.
+-/
+/- # Counting components outside a protected subtree
+The first three forest-counting lemmas are adapted from
+walidelkersh/Ringel, TreeStructure.lean, revision
+7fc71bb1d1cfb2bccef85ccc17f2d5fbf1bc61a1 (Apache 2.0).
+The induced-edge identity and protected-subtree bounds below connect them
+to the protected bare-path construction. -/
+import Mathlib
+
+section
 
 namespace OMA.R_Arxiv_2001_02665_kotzig_conjecture_large_R1
 
 open SimpleGraph
 
-/- MPS Case A (Sections 4 & 6): rainbow embedding in the ND-coloured K_{2n+1} for large n-edge
-trees outside Case C that possess at least n / L(n)^6 non-neighbouring leaves (a leaf-matching),
-where L(n) = 2 ^ ⌊√(log₂ n)⌋. -/
 def H1 : Prop :=
   ∀ᶠ (n : ℕ) in Filter.atTop,
     ∀ (T : SimpleGraph (Fin (n + 1))) [DecidableRel T.Adj],
@@ -50,9 +87,6 @@ def H1 : Prop :=
           (g u₁ - g v₁ = g u₂ - g v₂ ∨ g u₁ - g v₁ = g v₂ - g u₂) →
           s(u₁, v₁) = s(u₂, v₂)
 
-/- MPS Case B (Sections 5 & 6): rainbow embedding in the ND-coloured K_{2n+1} for large n-edge
-trees outside Case C that possess at least n / (800 L(n)) vertex-disjoint bare paths of length
-L(n) = 2 ^ ⌊√(log₂ n)⌋. -/
 def H2 : Prop :=
   ∀ᶠ (n : ℕ) in Filter.atTop,
     ∀ (T : SimpleGraph (Fin (n + 1))) [DecidableRel T.Adj],
@@ -73,9 +107,6 @@ def H2 : Prop :=
           (g u₁ - g v₁ = g u₂ - g v₂ ∨ g u₁ - g v₁ = g v₂ - g u₂) →
           s(u₁, v₁) = s(u₂, v₂)
 
-/- MPS Case C (Section 7, deterministic): rainbow embedding in the ND-coloured K_{2n+1} for large
-n-edge trees whose pruned core (after removing leaves adjacent to vertices with at least L(n)^4
-leaf-neighbours) has at most n / 100 vertices, where L(n) = 2 ^ ⌊√(log₂ n)⌋. -/
 def H3 : Prop :=
   ∀ᶠ (n : ℕ) in Filter.atTop,
     ∀ (T : SimpleGraph (Fin (n + 1))) [DecidableRel T.Adj],
@@ -88,10 +119,6 @@ def H3 : Prop :=
         ∀ u₁ v₁ u₂ v₂, T.Adj u₁ v₁ → T.Adj u₂ v₂ →
           (g u₁ - g v₁ = g u₂ - g v₂ ∨ g u₁ - g v₁ = g v₂ - g u₂) →
           s(u₁, v₁) = s(u₂, v₂)
-
--- ============================================================================
--- SECTION 1: Rosa–Kotzig Cyclic Shift Decomposition Theorem
--- ============================================================================
 
 section Helpers
 
@@ -248,10 +275,6 @@ private lemma rosa_kotzig_cyclic {n : ℕ} {V : Type} [Fintype V] [DecidableEq V
           have : g u + (x - g v) = x + (g u - g v) := by abel
           rw [this, hd]; abel
 
--- ============================================================================
--- SECTION 2: Longest-Path Characterization of Degree-≤-2 Trees
--- ============================================================================
-
 private lemma walk_exists_boundary_edge {U : Type*} {G : SimpleGraph U} {s : Set U}
     {x y : U} (q : G.Walk x y) (hx : x ∉ s) (hy : y ∈ s) :
     ∃ a b : U, G.Adj a b ∧ a ∉ s ∧ b ∈ s := by
@@ -360,10 +383,6 @@ private lemma tree_maxDeg_le_two_hamiltonian {U : Type*} [Fintype U] [DecidableE
   · intro i hi
     dsimp only
     exact p.adj_getVert_succ (by omega)
-
--- ============================================================================
--- SECTION 3: Montgomery's Tree Splitting Lemma (Lemma 3.6 of arXiv:2001.02665)
--- ============================================================================
 
 private lemma component_degree {V : Type*} [Fintype V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (c : G.ConnectedComponent) [Fintype ↥c]
@@ -476,11 +495,11 @@ private lemma tree_leaves_or_bare_paths {W : Type*} [Fintype W] [DecidableEq W]
               (Finset.mem_filter.mp hv).2
           _ = L.card := by simp
       omega
-    -- Induced forest on degree-2 vertices
+
     let H : SimpleGraph (D2 : Set W) := G.induce (D2 : Set W)
     have hH_acyc : H.IsAcyclic := hG.isAcyclic.induce _
     have hcard_D2 : Fintype.card (D2 : Set W) = D2.card := Fintype.card_coe D2
-    -- Relate degrees in H and G
+
     have hdeg_split : ∀ x : (D2 : Set W),
         H.degree x + (Finset.univ.filter (fun w : W => w ∉ D2 ∧ G.Adj x.val w)).card =
           G.degree x.val := by
@@ -552,7 +571,7 @@ private lemma tree_leaves_or_bare_paths {W : Type*} [Fintype W] [DecidableEq W]
         exact Finset.sum_congr rfl fun x _ => hdeg_split x
       have h2E := H.sum_degrees_eq_twice_card_edges
       omega
-    -- Component decomposition of H
+
     have hcomp_card_sum : ∑ c : H.ConnectedComponent, Fintype.card ↥c = D2.card := by
       have e : (Σ c : H.ConnectedComponent, ↥c) ≃ (D2 : Set W) :=
         Equiv.sigmaFiberEquiv H.connectedComponentMk
@@ -584,7 +603,7 @@ private lemma tree_leaves_or_bare_paths {W : Type*} [Fintype W] [DecidableEq W]
           hcomp_edge_sum, hcomp_card_sum] at hsum
       exact hsum
     have hcomp_le : Fintype.card H.ConnectedComponent ≤ 2 * L.card := by omega
-    -- Count total blocks of size k + 1 across components
+
     have hblocks_lb : m / (6 * k) ≤
         ∑ c : H.ConnectedComponent, Fintype.card ↥c / (k + 1) := by
       have hdiv_sum :
@@ -607,7 +626,7 @@ private lemma tree_leaves_or_bare_paths {W : Type*} [Fintype W] [DecidableEq W]
         nlinarith
       have hpos : 0 < 9 * (k + 1) := by positivity
       nlinarith
-    -- Build Hamiltonian path for each component of H
+
     have hpath_ex : ∀ c : H.ConnectedComponent,
         ∃ f : Fin (Fintype.card ↥c) → ↥c,
           Function.Injective f ∧
@@ -619,7 +638,7 @@ private lemma tree_leaves_or_bare_paths {W : Type*} [Fintype W] [DecidableEq W]
       rw [component_degree H c x]
       exact hdegH_le2 x.val
     choose path hpath_inj hpath_adj using hpath_ex
-    -- Pack all disjoint blocks of length k into Fin (m / (6 * k))
+
     let Idx := Σ c : H.ConnectedComponent, Fin (Fintype.card ↥c / (k + 1))
     have hIdx_card : Fintype.card Idx =
         ∑ c : H.ConnectedComponent, Fintype.card ↥c / (k + 1) := by
@@ -700,10 +719,6 @@ private lemma tree_leaves_or_bare_paths {W : Type*} [Fintype W] [DecidableEq W]
       set p := enum ⟨a.val, lt_of_lt_of_le a.isLt hle_Idx⟩
       exact (Finset.mem_filter.mp (path p.1 _).val.property).2
 
--- ============================================================================
--- SECTION 4: MPS Case Division & Main Reduction Proof
--- ============================================================================
-
 private lemma tree_leaves_not_adj {n : ℕ} (hn : 2 ≤ n)
     (T : SimpleGraph (Fin (n + 1))) [DecidableRel T.Adj] (hT : T.IsTree)
     {x y : Fin (n + 1)} (hx : T.degree x = 1) (hy : T.degree y = 1) : ¬ T.Adj x y := by
@@ -772,12 +787,12 @@ private lemma mps_case_division {n : ℕ} (hn : 2 ^ 144 ≤ n)
   · right
     have hcore_gt : n / 100 < core.card := not_le.mp hC
     have hcore_ge2 : 2 ≤ core.card := by omega
-    -- Every removed vertex is a leaf of T
+
     have hrem_leaf : ∀ w : Fin (n + 1), w ∉ core → T.degree w = 1 := by
       intro w hw
       simp only [core, Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hw
       exact hw.1
-    -- The induced subgraph T' on core is a tree
+
     let T' : SimpleGraph (core : Set (Fin (n + 1))) := T.induce (core : Set (Fin (n + 1)))
     have hT'_pre : T'.Preconnected := by
       refine hT.connected.preconnected.induce_of_degree_eq_one ?_
@@ -799,7 +814,7 @@ private lemma mps_case_division {n : ℕ} (hn : 2 ^ 144 ≤ n)
         _ = (n / 100) / (6 * L) := (Nat.div_div_eq_div_mul n 100 (6 * L)).symm
         _ ≤ core.card / (6 * L) := Nat.div_le_div_right (le_of_lt hcore_gt)
     rcases hsplit with hleaves | hpaths
-    · -- Case A (many leaves in T')
+    ·
       left
       refine ⟨hcore_gt, ?_⟩
       let L' := Finset.univ.filter (fun x : (core : Set (Fin (n + 1))) => T'.degree x = 1)
@@ -809,7 +824,7 @@ private lemma mps_case_division {n : ℕ} (hn : 2 ^ 144 ≤ n)
       have hL'_split : L_same.card + L_chg.card = L'.card :=
         card_filter_add_card_filter_not_eq L' (fun x => T.degree x.val = 1)
       by_cases hhalf : n / (600 * L) ≤ 2 * L_same.card
-      · -- Subcase 2a: many leaves of T' are still leaves of T
+      ·
         have hpar_ex : ∀ x : ↥(core : Set (Fin (n + 1))),
             x ∈ L_same → ∃ v : Fin (n + 1), T.Adj x.val v := by
           intro x hx
@@ -826,7 +841,7 @@ private lemma mps_case_division {n : ℕ} (hn : 2 ^ 144 ≤ n)
           obtain ⟨v, _, hv⟩ := degree_eq_one_iff_existsUnique_adj.mp hd1
           exact (hv z hz).trans (hv (par x) (hpar_adj x hx)).symm
         let Pars := L_same.image par
-        -- Each fiber of par on L_same has size < L^4
+
         have hfiber : ∀ v ∈ Pars, (L_same.filter (fun x => par x = v)).card ≤ L ^ 4 := by
           intro v hv
           obtain ⟨x0, hx0, rfl⟩ := Finset.mem_image.mp hv
@@ -863,7 +878,7 @@ private lemma mps_case_division {n : ℕ} (hn : 2 ^ 144 ≤ n)
           calc ∑ v ∈ Pars, (L_same.filter (fun x => par x = v)).card
               ≤ ∑ _v ∈ Pars, L ^ 4 := Finset.sum_le_sum hfiber
             _ = Pars.card * L ^ 4 := by simp
-        -- Pick one leaf per parent in Pars
+
         have hrep_ex : ∀ v ∈ Pars, ∃ x ∈ L_same, par x = v := by
           intro v hv; exact Finset.mem_image.mp hv
         let rep : Fin (n + 1) → Fin (n + 1) := fun v =>
@@ -936,9 +951,9 @@ private lemma mps_case_division {n : ℕ} (hn : 2 ^ 144 ≤ n)
           rw [(hrep_mem v₁ hv₁).2] at h1
           rw [(hrep_mem v₂ hv₂).2] at h2
           exact hvne (h1.symm.trans h2)
-      · -- Subcase 2b: many leaves of T' are NOT leaves of T
+      ·
         have hchg_lb : n / (600 * L) ≤ 2 * L_chg.card := by omega
-        -- Every x ∈ L_chg has a neighbour w ∉ core (which is a leaf of T with unique neighbour x.val)
+
         have hleaf_ex : ∀ x ∈ L_chg, ∃ w : Fin (n + 1), w ∉ core ∧ T.Adj x.val w := by
           intro x hx
           have hxL' : T'.degree x = 1 := (Finset.mem_filter.mp (Finset.mem_filter.mp hx).1).2
@@ -1014,12 +1029,12 @@ private lemma mps_case_division {n : ℕ} (hn : 2 ^ 144 ≤ n)
           have h1 := hpick_uniq x₁ hx₁ z hz1
           have h2 := hpick_uniq x₂ hx₂ z hz2
           exact hxne (Subtype.ext (h1.symm.trans h2))
-    · -- Case B (many vertex-disjoint bare paths in T')
+    ·
       right
       refine ⟨hcore_gt, ?_⟩
       set M := Fintype.card (core : Set (Fin (n + 1))) / (6 * L)
       obtain ⟨P', hP'_inj, hP'_adj, hP'_deg⟩ := hpaths
-      -- Vertices of core that lost a leaf-neighbour when passing from T to T'
+
       let Bad := core.filter (fun v => ∃ w ∉ core, T.Adj v w)
       have hBad_deg : ∀ v ∈ Bad,
           L ^ 4 ≤ (Finset.univ.filter (fun u => T.Adj v u ∧ T.degree u = 1)).card := by
@@ -1164,21 +1179,7 @@ theorem main : H1 → H2 → H3 → type_of% @Arxiv.«2001.02665».kotzig_conjec
 end OMA.R_Arxiv_2001_02665_kotzig_conjecture_large_R1
 end
 
-
--- Source module: Arxiv.2001.02665.kotzig_conjecture_large.R1.H2.R1
 section
-/-
-# Bare paths of admissible length in the Kotzig tree-embedding problem
-
-The parent supplies bare paths of dyadic length. Montgomery, Pokrovskiy and
-Sudakov require a multiple of 695 congruent to 7 modulo 12 in Lemma 2.7.
-The first step chooses such a length near the square root of the original
-length and bounds the number of disjoint blocks. The second step is the
-rainbow embedding problem with that family of bare paths available.
-
-Reference: https://arxiv.org/abs/2001.02665
-Credit: @VestigeClub
--/
 
 namespace OMA.R_Arxiv_2001_02665_kotzig_conjecture_large_R1_H2_R1
 
@@ -1270,22 +1271,11 @@ theorem main : H1 → H2 → OMA.R_Arxiv_2001_02665_kotzig_conjecture_large_R1.H
 end OMA.R_Arxiv_2001_02665_kotzig_conjecture_large_R1_H2_R1
 end
 
-
--- Source module: R1.H3
 section
-/-
-Deterministic rainbow embedding of large Case C trees into the near-distance coloured complete
-graph on 2n + 1 vertices, following Section 7 and Theorem 2.2 of Montgomery, Pokrovskiy, and
-Sudakov (2020).
--/
 
 namespace KotzigCaseCEmbedding
 
 open SimpleGraph
-
--- ============================================================================
--- Section 1: Arithmetic Helpers and Near-Distance Edge Colours
--- ============================================================================
 
 private def distNat (a b : ℕ) : ℕ := (a - b) + (b - a)
 
@@ -1425,10 +1415,6 @@ private lemma large_n_params {n : ℕ} (hn : 2 ^ 196 ≤ n) :
     refine lt_of_lt_of_le hn_lt_log ?_
     exact Nat.pow_le_pow_right (by norm_num) (by omega)
   exact ⟨hr, hL, hq, hn_lt_L⟩
-
--- ============================================================================
--- Section 2: Rooted Tree Ordering and Core-Leaf Rainbow Decomposition
--- ============================================================================
 
 private lemma card_coe_set_eq {α : Type*} [Fintype α] [DecidableEq α] (s : Finset α)
     [Fintype ↥(s : Set α)] :
@@ -1695,10 +1681,6 @@ private lemma rainbow_of_core_and_leaves {n : ℕ}
     have hc2 := ndColor_eq_of_sym2_eq g hw₂
     have heq_w : w₁ = w₂ := hecLeaf_inj (hc1.symm.trans (hcol.trans hc2))
     rw [hw₁, hw₂, heq_w]
-
--- ============================================================================
--- Section 3: Subcase 1 — Trees With One Very High Leaf-Degree Vertex
--- ============================================================================
 
 private def leafNbrs {n : ℕ} (T : SimpleGraph (Fin (n + 1))) [DecidableRel T.Adj]
     (v : Fin (n + 1)) : Finset (Fin (n + 1)) :=
@@ -2010,10 +1992,6 @@ private lemma subcase_large_hub {n : ℕ} (hn : 10000 ≤ n)
     dsimp only at heq
     rw [hecLeaf_eq w₁, hecLeaf_eq w₂] at heq
     exact bijLeaf.injective (Subtype.ext heq)
-
--- ============================================================================
--- Section 4: Controlled Embedding of the Pruned Core Tree (MPS Lemma 7.1)
--- ============================================================================
 
 private def pickModPoint (M x b r₀ : ℕ) : ℕ :=
   if x < b then
@@ -2536,7 +2514,7 @@ private lemma small_tree_step {n L : ℕ}
         have hrhs : (if vk ∈ S then 1 else 0) = 0 := if_neg hvkS
         omega
     rcases hpart vk hvk_core with ⟨hvk0, hvk1n, hvk2n⟩ | ⟨hvk0n, hvk1, hvk2n⟩ | ⟨hvk0n, hvk1n, hvk2⟩
-    · -- Case 1: vk ∈ V_0
+    ·
       let cand0 : ℕ → ℕ := fun t => 90 * q0 + 2 * t + (1 - x % 2)
       set Cand0 := (Finset.range (3 * q0 + 2)).image cand0
       have hcand0_inj : Function.Injective cand0 := by
@@ -2637,7 +2615,7 @@ private lemma small_tree_step {n L : ℕ}
                     (f' ⟨t.val + 1, by omega⟩)) = insert (distNat x y) UsedCol := himg'
         rw [himg_eq, Finset.filter_insert, if_neg (hy_not_even_mod (L + s))]
         exact hinv2 s hs
-    · -- Case 2: vk ∈ V_1
+    ·
       set F1 : Finset (Fin V_1.card) := Finset.univ \ U1
       have hU1_lt : U1.card < V_1.card := by
         have hcard_le : (Finset.univ.filter (fun i : Fin k =>
@@ -2766,7 +2744,7 @@ private lemma small_tree_step {n L : ℕ}
                     (f' ⟨t.val + 1, by omega⟩)) = insert (distNat x y) UsedCol := himg'
         rw [himg_eq, Finset.filter_insert, if_neg (by omega)]
         exact hinv2 s hs
-    · -- Case 3: vk ∈ V_2
+    ·
       set F2 : Finset (Fin V_2.card) := Finset.univ \ U2
       have hU2_lt : U2.card < V_2.card := by
         have hcard_le : (Finset.univ.filter (fun i : Fin k =>
@@ -3058,10 +3036,6 @@ private lemma exists_small_tree_embed {n L : ℕ}
     ecCore_inj := hecCore_inj
   }⟩
 
--- ============================================================================
--- Section 5: Subcase 2 — Bounded Leaf-Degrees and Zig-Zag Leaf Attachment
--- ============================================================================
-
 private lemma orderEmb_sub_ge {C_rem : Finset ℕ} {N : ℕ} (hN : C_rem.card = N)
     (t₁ t₂ : Fin N) (hle : t₁.val ≤ t₂.val) :
     t₂.val - t₁.val ≤ (C_rem.orderEmbOfFin hN) t₂ - (C_rem.orderEmbOfFin hN) t₁ := by
@@ -3142,7 +3116,6 @@ private lemma zigMap_injective (m : ℕ) : Function.Injective (zigMap m) := by
   by_cases h1 : j₁.val % 2 = 0 <;> by_cases h2 : j₂.val % 2 = 0 <;>
     simp only [h1, h2, ↓reduceIte] at hval <;> exact Fin.ext (by omega)
 
--- Attach leaves of Hubs around an abstract SmallTreeResult S
 private lemma attach_hub_leaves {n L : ℕ}
     (hL : 16384 ≤ L) (_hq0 : 10000000000 ≤ n / 100)
     (T : SimpleGraph (Fin (n + 1))) [DecidableRel T.Adj] (hT : T.IsTree)
@@ -4196,10 +4169,6 @@ private lemma subcase_bounded_hubs {n : ℕ} (hn : 2 ^ 196 ≤ n)
 
 end KotzigCaseCEmbedding
 
--- ============================================================================
--- Section 6: Final Solution Entrypoint
--- ============================================================================
-
 theorem KotzigImportedCaseC.solution : OMA.R_Arxiv_2001_02665_kotzig_conjecture_large_R1.H3 := by
   filter_upwards [Filter.eventually_ge_atTop (2 ^ 196)] with n hn
   intro T _ hT hcore_le
@@ -4214,13 +4183,8 @@ theorem KotzigImportedCaseC.solution : OMA.R_Arxiv_2001_02665_kotzig_conjecture_
     exact KotzigCaseCEmbedding.subcase_bounded_hubs hn T hT hcore_le hbig
 end
 
-
--- Source module: R1.H2.R1.H1
 section
 namespace KotzigImportedPathParameters
-
-/- An admissible path length and a uniform lower bound on the number of disjoint
-blocks obtainable from the original paths. Credit: @VestigeClub. -/
 
 private theorem admissible_length (B : ℕ) (hB : 3475 ≤ B) :
     ∃ k, k ≤ B ∧ B < k + 8340 ∧ k % 12 = 7 ∧ 695 ∣ k :=
@@ -4275,12 +4239,8 @@ theorem solution : OMA.R_Arxiv_2001_02665_kotzig_conjecture_large_R1_H2_R1.H1 :=
 end KotzigImportedPathParameters
 end
 
-
--- Source module: KotzigThreshold
 section
-/- # Growth of the exact catalogue threshold
-The base-two logarithm and square root are natural-number operations,
-including their rounding. -/
+
 namespace KotzigThreshold
 open Filter Topology
 
@@ -4313,7 +4273,6 @@ theorem scale_tendsto : Tendsto scale atTop atTop := by
 theorem scale_real_tendsto : Tendsto (fun n => (scale n : ℝ)) atTop atTop :=
   tendsto_natCast_atTop_atTop.comp scale_tendsto
 
-/- Every fixed power of D is eventually below n. -/
 theorem power_le (C : ℕ) : ∀ᶠ n in atTop, (scale n)^C ≤ n := by
   filter_upwards [root_tendsto.eventually_ge_atTop C,eventually_ge_atTop 1] with n h hn
   change (2^root n)^C ≤ n
@@ -4322,7 +4281,6 @@ theorem power_le (C : ℕ) : ∀ᶠ n in atTop, (scale n)^C ≤ n := by
   apply Nat.pow_le_pow_right (by decide)
   simpa [pow_two] using Nat.mul_le_mul_left (root n) h
 
-/- The catalogue scale is subpolynomial, with an extra D factor of room. -/
 theorem power_div_n (C : ℕ) :
     Tendsto (fun n => (scale n : ℝ)^C/(n:ℝ)) atTop (𝓝 0) := by
   have inv : Tendsto (fun n => (1:ℝ)/(scale n:ℝ)) atTop (𝓝 0) := by
@@ -4348,10 +4306,8 @@ theorem n_div_power (C : ℕ) :
 end KotzigThreshold
 end
 
-
--- Source module: KotzigThresholdFractions
 section
-/- # Rounded leaf counts and comparisons of reciprocal threshold powers -/
+
 namespace KotzigThresholdFractions
 open Filter Topology KotzigThreshold
 
@@ -4359,7 +4315,6 @@ theorem inverse_power (C : ℕ) (hC : 0 < C) (c : ℝ) :
     Tendsto (fun n => c/(scale n:ℝ)^C) atTop (𝓝 0) :=
   tendsto_const_nhds.div_atTop ((tendsto_pow_atTop hC.ne').comp scale_real_tendsto)
 
-/- Constants can be absorbed whenever there is a strict exponent gap. -/
 theorem separated (a b : ℕ) (gap : a < b) (c d : ℝ) (d0 : 0 < d) :
     ∀ᶠ n in atTop, c/(scale n:ℝ)^b < d/(scale n:ℝ)^a := by
   filter_upwards [(inverse_power (b-a) (by omega) c).eventually_lt_const d0] with n h
@@ -4370,7 +4325,6 @@ theorem separated (a b : ℕ) (gap : a < b) (c d : ℝ) (d0 : 0 < d) :
   have prod := mul_lt_mul_of_pos_left h' (pow_pos D0 a)
   nlinarith only [prod]
 
-/- Integer division by a fixed D-power still tends to infinity. -/
 theorem quotient (C : ℕ) : Tendsto (fun n => n/(scale n)^C) atTop atTop := by
   apply tendsto_atTop.2
   intro M
@@ -4380,7 +4334,6 @@ theorem quotient (C : ℕ) : Tendsto (fun n => n/(scale n)^C) atTop atTop := by
   have h' := (le_div_iff₀ (pow_pos D0 C)).mp h
   exact_mod_cast h'
 
-/- A positive rounded quotient loses at most a factor two in density. -/
 theorem division_fraction (n d : ℕ) (n0 : 0 < n) (d0 : 0 < d) (q0 : 0 < n/d) :
     1/(2*(d:ℝ)) ≤ (n/d:ℕ)/(n:ℝ) ∧ (n/d:ℕ)/(n:ℝ) ≤ 1/(d:ℝ) := by
   have nr : (0:ℝ) < n := by exact_mod_cast n0
@@ -4414,12 +4367,8 @@ theorem fraction_tendsto (C : ℕ) (hC : 0 < C) :
 end KotzigThresholdFractions
 end
 
-
--- Source module: KotzigNibbleTime
 section
-/- # A logarithmic total time for the matching nibble
-Keeping total time logarithmic in the inverse loss tolerance prevents
-the surviving degree density from becoming exponentially small in 1/ε. -/
+
 namespace KotzigNibbleTime
 
 theorem controlled (ε : ℝ) (ε0 : 0 < ε) (ε1 : ε ≤ 1) :
@@ -4492,10 +4441,8 @@ theorem controlled (ε : ℝ) (ε0 : 0 < ε) (ε1 : ε ≤ 1) :
 end KotzigNibbleTime
 end
 
-
--- Source module: KotzigNibblePolynomialTime
 section
-/- # Polynomial bounds for the logarithmic nibble schedule -/
+
 namespace KotzigNibblePolynomialTime
 
 theorem controlled (ε : ℝ) (ε0 : 0 < ε) (ε1 : ε ≤ 1) :
@@ -4544,10 +4491,8 @@ theorem controlled (ε : ℝ) (ε0 : 0 < ε) (ε1 : ε ≤ 1) :
 end KotzigNibblePolynomialTime
 end
 
-
--- Source module: KotzigNibblePolynomialMargin
 section
-/- # An explicit polynomial degree margin for the nibble -/
+
 namespace KotzigNibblePolynomialMargin
 
 noncomputable def tolerance (c ε : ℝ) : ℝ := Real.exp (-2)*c*ε^7/1073741824
@@ -4621,10 +4566,8 @@ theorem parameters (k : ℕ) (c ε : ℝ) (c0 : 0 < c) (c1 : c ≤ 1)
 end KotzigNibblePolynomialMargin
 end
 
-
--- Source module: KotzigMatchingScale
 section
-/- # A polynomial regularity scale for the finite matching law -/
+
 namespace KotzigMatchingScale
 open KotzigNibblePolynomialMargin
 
@@ -4675,10 +4618,8 @@ theorem gates (γ : ℝ) (γ0 : 0 < γ) (γ1 : γ ≤ 1) (n : ℕ)
 end KotzigMatchingScale
 end
 
-
--- Source module: KotzigCaseANearScales
 section
-/- # Concrete near-embedding rates at the catalogue threshold -/
+
 namespace KotzigCaseANearScales
 open Filter Topology KotzigThreshold KotzigThresholdFractions
 
@@ -4705,8 +4646,6 @@ theorem matching_scale (n : ℕ) :
   simp only [div_pow,one_pow,← pow_mul]
   ring
 
-/- These are all near-embedding reservoir gates independent of the
-selected leaf core and its missing-vertex density. -/
 theorem gates : ∀ᶠ n in atTop,
     16 ≤ n ∧ 16 ≤ d n ∧ 0 < q n ∧ 6*q n ≤ 1 ∧ 0 < beta n ∧ beta n < 1/800 ∧
     65536 ≤ (d n:ℝ)*(q n)^2 ∧ 65536 ≤ (beta n)^2*n ∧
@@ -4752,110 +4691,11 @@ theorem gates : ∀ᶠ n in atTop,
 end KotzigCaseANearScales
 end
 
-
--- Source module: KotzigLeafMatching
 section
-/-
-# Assigning distinct endpoints to prescribed leaf-edge colours
-
-The Case A finishing step of Montgomery, Pokrovskiy and Sudakov asks for a
-perfect rainbow matching from fixed anchors into an available vertex set.
-After assigning one distinct colour to each anchor, the remaining choices
-are its two signed endpoints. Hall's condition has a dual form: no set of
-vertices can contain the entire candidate sets of more anchors than its
-size. A pointwise bound of two on endpoint multiplicity suffices when both
-signs at each anchor lie in the available vertex set.
-
-Source: A proof of Ringel's conjecture, https://arxiv.org/abs/2001.02665 .
--/
 
 namespace KotzigLeaf
 open Finset
 
-/- Hall's condition in terms of candidate families trapped in a vertex set. -/
-theorem representatives_iff {ι V : Type*} [Fintype ι] [DecidableEq V]
-    (options : ι → Finset V) :
-    (∃ f : ι ↪ V, ∀ i, f i ∈ options i) ↔
-      ∀ U : Finset V, (univ.filter (fun i => options i ⊆ U)).card ≤ U.card := by
-  classical
-  constructor
-  · rintro ⟨f,hf⟩ U
-    let s := univ.filter (fun i => options i ⊆ U)
-    have sub : s.image f ⊆ U := by
-      intro v hv
-      obtain ⟨i, hi, rfl⟩ := mem_image.mp hv
-      exact (mem_filter.mp hi).2 (hf i)
-    simpa only [card_image_of_injective s f.injective] using card_le_card sub
-  · intro h
-    obtain ⟨f,inj,hf⟩ := (all_card_le_biUnion_card_iff_existsInjective' options).mp (by
-      intro s
-      apply le_trans _ (h (s.biUnion options))
-      apply card_le_card
-      intro i hi
-      exact mem_filter.mpr ⟨mem_univ _, fun x hx => mem_biUnion.mpr ⟨i,hi,hx⟩⟩)
-    exact ⟨⟨f,inj⟩,hf⟩
-
-/- Exact reserve needed to survive the deletion of any b target vertices. -/
-theorem robust_hall {ι V : Type*} [Finite ι] [DecidableEq V] (options : ι → Finset V) (b : ℕ) :
-    (∀ D : Finset V, D.card ≤ b → ∃ f : ι ↪ V, ∀ i, f i ∈ options i ∧ f i ∉ D) ↔
-      ∀ s : Finset ι, s.Nonempty → s.card + b ≤ (s.biUnion options).card := by
-  classical
-  constructor
-  · intro robust s hs
-    let U := s.biUnion options
-    obtain ⟨D,hD,cardD⟩ := Finset.exists_subset_card_eq (min_le_right b U.card)
-    obtain ⟨f,hf⟩ := robust D (cardD.trans_le (min_le_left _ _))
-    have sub : s.image f ⊆ U \ D := by
-      intro v hv
-      obtain ⟨i,hi,rfl⟩ := mem_image.mp hv
-      exact mem_sdiff.mpr ⟨mem_biUnion.mpr ⟨i,hi,(hf i).1⟩,(hf i).2⟩
-    have h := card_le_card sub
-    rw [card_image_of_injective _ f.injective] at h
-    have sum := card_sdiff_add_card_eq_card hD
-    have pos := Finset.card_pos.mpr hs
-    change s.card + b ≤ U.card
-    omega
-  · intro expand D hD
-    obtain ⟨f,inj,hf⟩ := (all_card_le_biUnion_card_iff_existsInjective' (fun i => options i \ D)).mp (by
-      intro s
-      rcases s.eq_empty_or_nonempty with h|hne
-      · simp [h]
-      have bound := expand s hne
-      have holes := card_le_card_sdiff_add_card (s:=s.biUnion options) (t:=D)
-      have equal : (s.biUnion options) \ D = s.biUnion (fun i => options i \ D) := by
-        ext v
-        simp only [mem_biUnion, mem_sdiff]
-        constructor
-        · rintro ⟨⟨i,hi,hv⟩,fresh⟩
-          exact ⟨i,hi,hv,fresh⟩
-        · rintro ⟨i,hi,hv,fresh⟩
-          exact ⟨⟨i,hi,hv⟩,fresh⟩
-      rw [← equal]
-      omega)
-    exact ⟨⟨f,inj⟩,fun i => mem_sdiff.mp (hf i)⟩
-
-/- Lower degree on the left and the same upper degree on the right imply Hall. -/
-theorem representatives_of_degrees {ι V : Type*} [Fintype ι] [DecidableEq V]
-    (options : ι → Finset V) {d : ℕ} (pos : 0 < d)
-    (left : ∀ i, d ≤ (options i).card)
-    (right : ∀ v, (univ.filter (fun i => v ∈ options i)).card ≤ d) :
-    ∃ f : ι ↪ V, ∀ i, f i ∈ options i := by
-  classical
-  apply (representatives_iff options).mpr
-  intro U
-  let s := univ.filter (fun i => options i ⊆ U)
-  apply Nat.le_of_mul_le_mul_right (c:=d) _ pos
-  apply card_mul_le_card_mul (fun i v => v ∈ options i)
-  · intro i hi
-    apply (left i).trans
-    apply card_le_card
-    intro v hv
-    exact mem_filter.mpr ⟨(mem_filter.mp hi).2 hv,hv⟩
-  · intro v _
-    apply le_trans _ (right v)
-    exact card_le_card (filter_subset_filter _ (s.subset_univ))
-
-/- Positive representatives of the n undirected colours in the cyclic host. -/
 def step {n : ℕ} (c : Fin n) : Fin (2*n+1) := ⟨c.val+1, by omega⟩
 
 theorem step_ne_neg {n : ℕ} (c d : Fin n) : step c ≠ -step d := by
@@ -4892,133 +4732,11 @@ private theorem signs_unique {n : ℕ} {x y : Fin (2*n+1)} {c d : Fin n}
   all_goals try simp only [neg_neg, neg_inj] at h
   all_goals first | exact step_inj h | exact (step_ne_neg c d h).elim | exact (step_ne_neg d c h.symm).elim
 
-/- At a fixed anchor, different undirected colours give disjoint endpoint pairs. -/
 theorem disjoint_endpoints {n : ℕ} (a : Fin (2*n+1)) {c d : Fin n} (h : c ≠ d) :
     Disjoint (endpoints a c) (endpoints a d) := by
   apply Finset.disjoint_left.mpr
   intro z hc hd
   exact h (signs_unique (signed_difference hc) (signed_difference hd) (Or.inl rfl))
-
-/- Removing an old target destroys both signs of at most half as many new
-colours as there are removed targets. Already assigned colours are excluded first. -/
-theorem available_pair {n : ℕ} (a : Fin (2*n+1)) (palette used : Finset (Fin n))
-    (taken : Finset (Fin (2*n+1))) (room : 2*used.card + taken.card < 2*palette.card) :
-    ∃ c ∈ palette, c ∉ used ∧ ∃ z ∈ endpoints a c, z ∉ taken := by
-  classical
-  let fresh := palette \ used
-  have dis : (fresh : Set (Fin n)).PairwiseDisjoint (endpoints a) :=
-    fun _ _ _ _ neq => disjoint_endpoints a neq
-  have card : (fresh.biUnion (endpoints a)).card = fresh.card * 2 := by
-    rw [Finset.card_biUnion dis]
-    simp [endpoints_card]
-  have spare := Finset.card_le_card_sdiff_add_card (s:=palette) (t:=used)
-  change palette.card ≤ fresh.card + used.card at spare
-  by_contra! no
-  have sub : fresh.biUnion (endpoints a) ⊆ taken := by
-    intro z hz
-    obtain ⟨c,hc,hz⟩ := Finset.mem_biUnion.mp hz
-    exact no c (Finset.mem_sdiff.mp hc).1 (Finset.mem_sdiff.mp hc).2 z hz
-  have le := Finset.card_le_card sub
-  rw [card] at le
-  omega
-
-/- Simultaneous greedy choice of the colours and the leaf labels. At the ith
-anchor, 2 times the number of colours with both signs free initially must exceed
-3 times the number of earlier anchors. No bound on endpoint congestion is required. -/
-theorem choose_colours_and_targets {n : ℕ} (m : ℕ) (anchor : Fin m → Fin (2*n+1))
-    (palette : Fin m → Finset (Fin n)) (room : ∀ i, 3*i.val < 2*(palette i).card) :
-    ∃ c : Fin m ↪ Fin n, ∃ z : Fin m ↪ Fin (2*n+1),
-      ∀ i, c i ∈ palette i ∧ z i ∈ endpoints (anchor i) (c i) := by
-  classical
-  induction m with
-  | zero =>
-    exact ⟨⟨Fin.elim0,isEmptyElim⟩, ⟨Fin.elim0,isEmptyElim⟩, fun i => isEmptyElim i⟩
-  | succ m ih =>
-    obtain ⟨c,z,h⟩ := ih (fun i => anchor i.castSucc) (fun i => palette i.castSucc)
-      (fun i => room i.castSucc)
-    let last := Fin.last m
-    let C := Finset.univ.image c
-    let Z := Finset.univ.image z
-    have cardC : C.card = m := by simp [C,Finset.card_image_of_injective _ c.injective]
-    have cardZ : Z.card = m := by simp [Z,Finset.card_image_of_injective _ z.injective]
-    have enough : 2*C.card + Z.card < 2*(palette last).card := by
-      rw [cardC,cardZ]
-      have hlast := room last
-      change 3 * m < _ at hlast
-      omega
-    obtain ⟨colour,hcolour,newC,pos,hpos,newZ⟩ := available_pair (anchor last) (palette last) C Z enough
-    have nc : colour ∉ Set.range c := by
-      rintro ⟨i,rfl⟩
-      exact newC (Finset.mem_image_of_mem c (Finset.mem_univ i))
-    have nz : pos ∉ Set.range z := by
-      rintro ⟨i,rfl⟩
-      exact newZ (Finset.mem_image_of_mem z (Finset.mem_univ i))
-    refine ⟨⟨Fin.snoc c colour,Fin.snoc_injective_of_injective c.injective nc⟩,
-      ⟨Fin.snoc z pos,Fin.snoc_injective_of_injective z.injective nz⟩,?_⟩
-    intro i
-    induction i using Fin.lastCases with
-    | last => simpa [last] using And.intro hcolour hpos
-    | cast i => simpa using h i
-
-/- When every anchor sees both signs of each colour in an m-colour palette,
-any specified first ceiling(2m/3) anchors can be matched with fresh labels and
-distinct prescribed-palette colours. The actual palettes may vary by anchor. -/
-theorem match_two_thirds {n M : ℕ} (m : ℕ) (size : m ≤ (2*M+2)/3)
-    (anchor : Fin m → Fin (2*n+1)) (palette : Fin m → Finset (Fin n))
-    (enough : ∀ i, M ≤ (palette i).card) (pool : Finset (Fin (2*n+1)))
-    (both : ∀ i, ∀ c ∈ palette i, endpoints (anchor i) c ⊆ pool) :
-    ∃ c : Fin m ↪ Fin n, ∃ f : Fin m ↪ Fin (2*n+1),
-      (∀ i, c i ∈ palette i ∧ f i ∈ pool ∧ f i ∈ endpoints (anchor i) (c i)) ∧
-      ∀ i j, (f i - anchor i = f j - anchor j ∨ f i - anchor i = anchor j - f j) → i = j := by
-  have room (i : Fin m) : 3*i.val < 2*(palette i).card := by
-    have := enough i
-    have := i.isLt
-    omega
-  obtain ⟨c,f,pick⟩ := choose_colours_and_targets m anchor palette room
-  refine ⟨c,f,fun i => ⟨(pick i).1, both i (c i) (pick i).1 (pick i).2,(pick i).2⟩,?_⟩
-  intro i j h
-  apply c.injective
-  apply signs_unique (signed_difference (pick i).2) (signed_difference (pick j).2)
-  simpa only [neg_sub] using h
-
-/- A simultaneous rainbow completion with the precise signed-difference test used
-by the open Case A step. The pool may, for example, be disjoint from the core. -/
-theorem match_prescribed {ι : Type*} [Fintype ι] {n : ℕ}
-    (anchor : ι → Fin (2*n+1)) (colour : ι ↪ Fin n) (pool : Finset (Fin (2*n+1)))
-    (available : ∀ i, endpoints (anchor i) (colour i) ⊆ pool)
-    (load : ∀ z, (univ.filter (fun i => z ∈ endpoints (anchor i) (colour i))).card ≤ 2) :
-    ∃ f : ι ↪ Fin (2*n+1), (∀ i, f i ∈ pool ∧ f i ∈ endpoints (anchor i) (colour i)) ∧
-      ∀ i j, (f i - anchor i = f j - anchor j ∨ f i - anchor i = anchor j - f j) → i = j := by
-  obtain ⟨f,hf⟩ := representatives_of_degrees (fun i => endpoints (anchor i) (colour i))
-    (by decide : 0 < 2) (fun i => (endpoints_card _ _).ge) load
-  refine ⟨f,fun i => ⟨available i (hf i),hf i⟩, ?_⟩
-  intro i j h
-  apply colour.injective
-  apply signs_unique (signed_difference (hf i)) (signed_difference (hf j))
-  simpa only [neg_sub] using h
-
-/- The exact reservoir expansion needed to finish a prescribed set of colours
-after any b vertex deletions. Only the surviving endpoints have to lie in the pool. -/
-theorem robust_signed_matching {ι : Type*} [Fintype ι] {n : ℕ}
-    (anchor : ι → Fin (2*n+1)) (colour : ι ↪ Fin n) (pool : Finset (Fin (2*n+1))) (b : ℕ) :
-    (∀ D : Finset (Fin (2*n+1)), D.card ≤ b → ∃ f : ι ↪ Fin (2*n+1),
-      (∀ i, f i ∈ pool ∧ f i ∉ D ∧ f i ∈ endpoints (anchor i) (colour i)) ∧
-      ∀ i j, (f i - anchor i = f j - anchor j ∨ f i - anchor i = anchor j - f j) → i = j) ↔
-    ∀ s : Finset ι, s.Nonempty → s.card + b ≤
-      (s.biUnion (fun i => endpoints (anchor i) (colour i) ∩ pool)).card := by
-  rw [← robust_hall]
-  constructor
-  · intro h D hD
-    obtain ⟨f,hf,_⟩ := h D hD
-    exact ⟨f,fun i => ⟨mem_inter.mpr ⟨(hf i).2.2,(hf i).1⟩,(hf i).2.1⟩⟩
-  · intro h D hD
-    obtain ⟨f,hf⟩ := h D hD
-    have pick (i : ι) := mem_inter.mp (hf i).1
-    refine ⟨f, fun i => ⟨(pick i).2,(hf i).2,(pick i).1⟩, ?_⟩
-    intro i j he
-    apply colour.injective
-    apply signs_unique (signed_difference (pick i).1) (signed_difference (pick j).1)
-    simpa only [neg_sub] using he
 
 theorem midpoint_injective {n : ℕ} {a b : Fin (2*n+1)} (h : a+a = b+b) : a = b := by
   have hh := congrArg Fin.val h
@@ -5027,100 +4745,10 @@ theorem midpoint_injective {n : ℕ} {a b : Fin (2*n+1)} (h : a+a = b+b) : a = b
   have cop : (2*n+1).Coprime 2 := Nat.coprime_two_right.mpr ⟨n,rfl⟩
   exact Fin.ext ((Nat.ModEq.cancel_left_of_coprime cop mod).eq_of_lt_of_lt a.isLt b.isLt)
 
-private theorem sum_endpoints {n : ℕ} (a : Fin (2*n+1)) (c : Fin n) :
-    (endpoints a c).sum id = a+a := by
-  have h : a+step c ≠ a-step c := by
-    rw [sub_eq_add_neg]
-    exact fun e => step_ne_neg c c (add_left_cancel e)
-  simp only [endpoints, Finset.sum_pair h, id_eq]
-  abel
-
-/- Every four prescribed leaf-edge colours at distinct anchors can be matched
-if both signs are available. A family of four different unordered pairs has
-at least as many vertices as pairs in every subfamily. -/
-theorem four_anchors {ι : Type*} [Fintype ι] {n : ℕ} (size : Fintype.card ι ≤ 4)
-    (anchor : ι ↪ Fin (2*n+1)) (colour : ι ↪ Fin n) :
-    ∃ f : ι ↪ Fin (2*n+1), ∀ i, f i ∈ endpoints (anchor i) (colour i) := by
-  classical
-  let opts := fun i => endpoints (anchor i) (colour i)
-  have inj : Function.Injective opts := by
-    intro i j eq
-    have h := congrArg (fun S : Finset (Fin (2*n+1)) => S.sum id) eq
-    simp only [opts, sum_endpoints] at h
-    exact anchor.injective (midpoint_injective h)
-  obtain ⟨f,fi,pick⟩ := (all_card_le_biUnion_card_iff_existsInjective' opts).mp (by
-    intro s
-    let U := s.biUnion opts
-    by_contra! small
-    have hs := (Finset.card_le_univ s).trans size
-    have hu : U.card < s.card := small
-    have sub : s.image opts ⊆ U.powersetCard 2 := by
-      intro S h
-      obtain ⟨i,hi,rfl⟩ := mem_image.mp h
-      exact mem_powersetCard.mpr ⟨fun x hx => mem_biUnion.mpr ⟨i,hi,hx⟩, endpoints_card _ _⟩
-    have count := card_le_card sub
-    rw [card_image_of_injective _ inj, card_powersetCard] at count
-    have all : ∀ r : Fin 4, (r:ℕ).choose 2 ≤ r := by decide
-    have h := all ⟨U.card,by omega⟩
-    exact (Nat.not_le_of_lt hu) (count.trans h))
-  exact ⟨⟨f,fi⟩,pick⟩
-
-/- For any sufficiently large host, five distinct anchors with five different
-prescribed colours can have only four possible targets in total. The four
-targets are all different from the anchors. -/
-theorem five_anchors_obstruction (n : ℕ) (hn : 10 ≤ n) :
-    ∃ a : Fin 5 ↪ Fin (2*n+1), ∃ c : Fin 5 ↪ Fin n, ∃ U : Finset ℕ,
-      U.card = 4 ∧ (∀ i, (a i).val ∉ U) ∧
-      (∀ i, ∀ z ∈ endpoints (a i) (c i), z.val ∈ U) ∧
-      ¬∃ f : Fin 5 ↪ Fin (2*n+1), ∀ i, f i ∈ endpoints (a i) (c i) := by
-  let A (i : Fin 5) : ℕ := match i.val with | 0 => 1 | 1 => 4 | 2 => 10 | 3 => 5 | _ => 11
-  let C (i : Fin 5) : ℕ := match i.val with | 0 => 0 | 1 => 3 | 2 => 9 | 3 => 2 | _ => 8
-  let U : Finset ℕ := {0,2,8,20}
-  have ta : ∀ i, A i ≤ 11 := by decide
-  have tc : ∀ i, C i < 10 := by decide
-  have ai : ∀ i j, A i = A j → i = j := by decide
-  have ci : ∀ i j, C i = C j → i = j := by decide
-  let a : Fin 5 ↪ Fin (2*n+1) := ⟨fun i => ⟨A i,by have := ta i; omega⟩,
-    fun i j h => ai i j (congrArg Fin.val h)⟩
-  let c : Fin 5 ↪ Fin n := ⟨fun i => ⟨C i,by have := tc i; omega⟩,
-    fun i j h => ci i j (congrArg Fin.val h)⟩
-  have tab : ∀ i, C i+1 ≤ A i ∧ A i+(C i+1) ≤ 20 ∧
-      A i+(C i+1) ∈ U ∧ A i-(C i+1) ∈ U := by decide
-  have pick (i) (z) (h : z ∈ endpoints (a i) (c i)) : z.val ∈ U := by
-    obtain ⟨le,hi,plus,minus⟩ := tab i
-    rcases (by simpa only [endpoints, mem_insert, mem_singleton] using h :
-      z = a i + step (c i) ∨ z = a i - step (c i)) with rfl|rfl
-    · rw [Fin.val_add_eq_of_add_lt (show A i+(C i+1) < 2*n+1 by omega)]
-      exact plus
-    · rw [Fin.sub_val_of_le (show step (c i) ≤ a i from le)]
-      exact minus
-  have card : U.card = 4 := by decide
-  refine ⟨a,c,U,card,show ∀ i, A i ∉ U by decide,pick,?_⟩
-  rintro ⟨f,ok⟩
-  let labels := fun i => (f i).val
-  have inj : Function.Injective labels := fun i j hh => f.injective (Fin.ext hh)
-  have sub : Finset.univ.image labels ⊆ U := by
-    intro x hx
-    obtain ⟨i,_,rfl⟩ := mem_image.mp hx
-    exact pick i _ (ok i)
-  have bad := card_le_card sub
-  rw [card_image_of_injective _ inj,card_univ,Fintype.card_fin,card] at bad
-  omega
-
 end KotzigLeaf
 end
 
-
--- Source module: KotzigSwitcher
 section
-/-
-# A finite colour switcher for the Kotzig tree embedding
-
-Deterministic part of Lemma 4.1 of Montgomery, Pokrovskiy and Sudakov,
-*A proof of Ringel's conjecture*, https://arxiv.org/abs/2001.02665 .
-Links on consecutive anchors can use the same auxiliary colour at either end.
-Choosing a distinguished anchor then chooses exactly one end of each link.
--/
 
 namespace KotzigSwitcher
 open Finset
@@ -5131,7 +4759,6 @@ private theorem footprint_bound {V A : Type*} [DecidableEq V] {t b : ℕ}
   apply Finset.card_biUnion_le.trans
   simpa using (Finset.sum_le_sum (s:=univ) (g:=fun _ : Fin t => b) (fun i _ => small i))
 
-/- Choose gadgets one at a time while reserving separate vertex and colour budgets. -/
 theorem pack {V K A : Type*} [DecidableEq V] [DecidableEq K]
     (vf : A → Finset V) (cf : A → Finset K) (v c t : ℕ) (good : Fin t → A → Prop)
     (next : ∀ i : Fin t, ∀ X : Finset V, ∀ D : Finset K, X.card ≤ i.val*v → D.card ≤ i.val*c →
@@ -5175,8 +4802,6 @@ structure Link (V K : Type*) where
 
 def Link.vertices {V K : Type*} [DecidableEq V] (d : Link V K) : Finset V := {d.left,d.right}
 
-/- Select common colours for consecutive anchors after discarding all forbidden vertices
-and colours. The two tips belonging to one link may coincide. -/
 theorem choose_links {V K : Type*} [DecidableEq V] [DecidableEq K] {t : ℕ}
     (edgeColour : V → V → K) (x : Fin (t+1) → V) (pool banV : Finset V) (banC : Finset K)
     (common : Fin t → Finset K)
@@ -5226,8 +4851,6 @@ theorem choose_links {V K : Type*} [DecidableEq V] [DecidableEq K] {t : ℕ}
     · simpa [l] using dd)
   exact ⟨L,fun i => (hL i).1,fun _ _ ne => ⟨(sep ne).1,by simpa using (sep ne).2⟩⟩
 
-/- From each replete colour class, reserve a base edge with both endpoints unused.
-The load is measured on ordered edge candidates incident with an individual vertex. -/
 theorem choose_bases {V : Type*} [DecidableEq V] {t b : ℕ}
     (edges : Fin t → Finset (V × V)) (avoid : Finset V)
     (load : ∀ i w, ((edges i).filter (fun e => e.1 = w ∨ e.2 = w)).card ≤ b)
@@ -5256,8 +4879,6 @@ theorem choose_bases {V : Type*} [DecidableEq V] {t b : ℕ}
       (card_insert_le _ _).trans (by simp),by simp,fB.mono_right subset_union_right,by simp⟩)
   exact ⟨f,fun i => (hf i).1,fun _ _ h => (sep h).1⟩
 
-/- Assemble the alternative perfect matchings of MPS Figure 3.
-Every output uses all auxiliary colours and exactly the selected input colour. -/
 theorem assemble {V K : Type*} [DecidableEq V] [DecidableEq K] {t : ℕ}
     (colour : V → V → K) (a y : Fin (t+1) → V) (c : Fin (t+1) → K) (L : Fin t → Link V K)
     (base : ∀ j, colour (a j) (y j) = c j)
@@ -5332,10 +4953,6 @@ theorem assemble {V K : Type*} [DecidableEq V] [DecidableEq K] {t : ℕ}
       · exact ⟨j,reflColour⟩
       · exact ⟨_,auxColour k⟩
 
-
-/- The deterministic implication in MPS Lemma 4.1 with explicit finite budgets.
-The edge load is per vertex and desired colour. Property I supplies common colours
-at distinct anchors, with neighbours on both sides in the same reservoir. -/
 theorem finite_switcher {V K : Type*} [DecidableEq V] [DecidableEq K] {t b : ℕ}
     (colour : V → V → K) (c : Fin (t+1) ↪ K) (X Z pool avoid : Finset V) (D banC : Finset K)
     (edges : Fin (t+1) → Finset (V × V))
@@ -5433,22 +5050,11 @@ theorem finite_switcher {V K : Type*} [DecidableEq V] [DecidableEq K] {t b : ℕ
 end KotzigSwitcher
 end
 
-
--- Source module: KotzigReservoir
 section
-/-
-# Common colours in a random vertex and colour reservoir
 
-A finite route to the common-neighbour input of Montgomery, Pokrovskiy and
-Sudakov, *A proof of Ringel's conjecture*, Lemma 3.16. Fix two anchors and one
-witness neighbour per colour at each anchor. Injections on each side give a
-large subfamily using disjoint physical coins, even if the two witnesses for
-one colour happen to coincide.
--/
 namespace KotzigReservoir
 open Finset
 
-/- Greedy packing with an upper bound on the number removed at each choice. -/
 private theorem packing {I : Type*} [DecidableEq I] (s : Finset I) (R : I → I → Prop)
     [DecidableRel R] (self : ∀ i, R i i) (sym : ∀ i j, R i j → R j i) (b : ℕ)
     (load : ∀ i ∈ s, (s.filter (R i)).card ≤ b) :
@@ -5485,8 +5091,6 @@ private theorem packing {I : Type*} [DecidableEq I] (s : Finset I) (R : I → I 
           · exact p _ ju _ ku ne
     · simp_all
 
-/- The footprints of at least a third of the colours are mutually disjoint.
-A colour can collide with at most one different colour in each orientation. -/
 theorem disjoint_witnesses {K V : Type*} [DecidableEq K] [DecidableEq V]
     (s : Finset K) (left right : K → V) (hl : Set.InjOn left s) (hr : Set.InjOn right s) :
     ∃ u ⊆ s, s.card ≤ 3*u.card ∧ ∀ i ∈ u, ∀ j ∈ u, i ≠ j →
@@ -5531,15 +5135,10 @@ theorem disjoint_witnesses {K V : Type*} [DecidableEq K] [DecidableEq V]
   · exact h (Or.inr (Or.inr (hwi.symm.trans hwj)))
   · exact ne (hr (us hi) (us hj) (hwi.symm.trans hwj))
 
-
-/- Joint inclusion probabilities of independent Bernoulli coordinates in a finite
-probability space. The empty cylinder gives total mass one. -/
 def Cylinders {Ω A : Type*} [DecidableEq A] (space : Finset Ω) (mass : Ω → ℝ)
     (coins : Ω → Finset A) (p : ℝ) : Prop :=
   ∀ s : Finset A, (∑ w ∈ space, if s ⊆ coins w then mass w else 0) = p^s.card
 
-/- The probability generating function for all-ones tests on disjoint blocks.
-A block of size two or three succeeds with probability p² or p³, respectively. -/
 theorem block_transform {Ω A I : Type*} [DecidableEq A] [DecidableEq I]
     (space : Finset Ω) (mass : Ω → ℝ) (coins : Ω → Finset A) (p z : ℝ)
     (iid : Cylinders space mass coins p) (s : Finset I) (block : I → Finset A)
@@ -5584,7 +5183,6 @@ theorem block_transform {Ω A I : Type*} [DecidableEq A] [DecidableEq I]
     _ = (z-1)^t.card * p^(t.biUnion block).card := by rw [← sum_mul,iid,mul_comm]
     _ = _ := by rw [card,prod_mul_distrib,prod_const,prod_pow_eq_pow_sum]
 
-/- Finite lower-tail bound at any integer threshold, with a uniform block size cap. -/
 theorem block_tail {Ω A I : Type*} [DecidableEq A] [DecidableEq I]
     (space : Finset Ω) (mass : Ω → ℝ) (coins : Ω → Finset A) (p : ℝ)
     (hm : ∀ w ∈ space, 0 ≤ mass w) (hp : 0 ≤ p) (hp' : p ≤ 1)
@@ -5621,8 +5219,6 @@ theorem block_tail {Ω A I : Type*} [DecidableEq A] [DecidableEq I]
   rw [mul_left_comm] at result
   simpa [count,one_div] using result
 
-/- Coordinates use the disjoint sum of colours and vertices. Only genuine
-neighbours count, so the diagonal values of the total colour function are irrelevant. -/
 noncomputable def commonColours {K V : Type*} [DecidableEq K] [DecidableEq V] (s : Finset K) (colour : V → V → K)
     (sample : Finset (K ⊕ V)) (x y : V) : Finset K := by
   classical
@@ -5638,8 +5234,6 @@ theorem mem_commonColours {K V : Type*} [DecidableEq K] [DecidableEq V] (s : Fin
   classical
   exact mem_filter
 
-/- A concrete common-colour lower-tail estimate for a single anchor pair.
-The bound needs only one incident edge per colour at each anchor. -/
 theorem common_pair_tail {Ω K V : Type*} [DecidableEq K] [DecidableEq V]
     (space : Finset Ω) (mass : Ω → ℝ) (coins : Ω → Finset (K ⊕ V)) (p : ℝ)
     (hm : ∀ w ∈ space, 0 ≤ mass w) (hp : 0 ≤ p) (hp' : p ≤ 1)
@@ -5693,7 +5287,6 @@ theorem common_pair_tail {Ω K V : Type*} [DecidableEq K] [DecidableEq V]
       apply pow_le_pow_of_le_one (by linarith) (by linarith)
       omega)
 
-/- Finite union bound for events, allowing the weights to live on any finite support. -/
 theorem union_bound {Ω J : Type*} (space : Finset Ω) (mass : Ω → ℝ)
     (hm : ∀ w ∈ space, 0 ≤ mass w) (js : Finset J) (bad : J → Ω → Prop) [∀ j, DecidablePred (bad j)]
     [∀ w, Decidable (∃ j ∈ js, bad j w)] (B : ℝ)
@@ -5713,7 +5306,6 @@ theorem union_bound {Ω J : Type*} (space : Finset Ω) (mass : Ω → ℝ)
       rw [sum_comm]
       simpa using sum_le_sum (s:=js) (g:=fun _ => B) hb
 
-/- Simultaneous common colours, in the finite probability model of MPS Lemma 3.16. -/
 theorem all_pairs_tail {Ω K V : Type*} [DecidableEq K] [DecidableEq V]
     (space : Finset Ω) (mass : Ω → ℝ) (coins : Ω → Finset (K ⊕ V)) (p : ℝ)
     (hm : ∀ w ∈ space, 0 ≤ mass w) (hp : 0 ≤ p) (hp' : p ≤ 1)
@@ -5726,8 +5318,6 @@ theorem all_pairs_tail {Ω K V : Type*} [DecidableEq K] [DecidableEq V]
   union_bound space mass hm pairs _ _ (fun e he =>
     common_pair_tail space mass coins p hm hp hp' iid s colour _ _ (incident e he) k)
 
-
-/- The ordinary independent p-random finite subset, represented by its bit vector. -/
 def bitMass {A : Type*} [Fintype A] (p : ℝ) (w : A → Bool) : ℝ :=
   ∏ i, if w i then p else (1-p)
 
@@ -5767,8 +5357,6 @@ theorem bit_cylinders {A : Type*} [Fintype A] [DecidableEq A] (p : ℝ) :
   rw [prod_ite]
   simp
 
-
-/- A simpler exponential bound, uniform in p and n. -/
 theorem exp_rate {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1) (k n : ℕ) (hk : (k:ℝ) ≤ p^3*n/12) :
     (2:ℝ)^k * (1-p^3/2)^(n/3) ≤ Real.exp (1-p^3*n/12) := by
   have p0 := pow_nonneg hp 3
@@ -5788,40 +5376,11 @@ theorem exp_rate {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1) (k n : ℕ) (hk : (k:�
       apply Real.exp_le_exp.mpr
       nlinarith [mul_le_mul_of_nonneg_left div' p0]
 
-open Filter Topology in
-/- For fixed positive density the all-pairs envelope tends to zero on K_(2n+1). -/
-theorem all_pairs_rate_tendsto {p : ℝ} (hp : 0 < p) :
-    Tendsto (fun n : ℕ => (2*(n:ℝ)+1)^2 * Real.exp (1-p^3*n/12)) atTop (𝓝 0) := by
-  let q := Real.exp (-(p^3/12))
-  have qlt : q < 1 := Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr (by positivity))
-  have lim (k : ℕ) := tendsto_pow_const_mul_const_pow_of_lt_one k (Real.exp_pos _).le qlt
-  have h2 := (lim 2).const_mul 4
-  have h1 := (lim 1).const_mul 4
-  have h0 := lim 0
-  have h := ((h2.add h1).add h0).const_mul (Real.exp 1)
-  simp only [mul_zero,add_zero] at h
-  apply h.congr
-  intro n
-  change Real.exp 1 * ((4*((n:ℝ)^2*q^n) + 4*((n:ℝ)^1*q^n)) + (n:ℝ)^0*q^n) = _
-  have e : Real.exp (1-p^3*n/12) = Real.exp 1 * q^n := by
-    rw [show (1-p^3*n/12) = 1 + (n:ℝ)*(-(p^3/12)) by ring,Real.exp_add,Real.exp_nat_mul]
-  rw [e]
-  ring
-
 end KotzigReservoir
 end
 
-
--- Source module: KotzigRandomSwitcher
 section
-/-
-# A random colour switcher
 
-Explicit finite form of Montgomery–Pokrovskiy–Sudakov Lemma 4.1, using the
-common-colour estimate of Lemma 3.16. Both reservoirs are drawn once. The
-conclusion then holds simultaneously for all admissible replete pairs, palettes
-of requested colours and prescribed avoidance sets.
--/
 namespace KotzigRandomSwitcher
 open Finset KotzigReservoir
 
@@ -5834,7 +5393,7 @@ def edges (colour : V → V → K) (X Z : Finset V) (d : K) : Finset (V × V) :=
   (X ×ˢ Z).filter (fun e => e.1 ≠ e.2 ∧ colour e.1 e.2 = d)
 
 omit [Fintype K] in
-/- Count each allowed orientation. This also handles overlap between X and Z. -/
+
 theorem edge_load (colour : V → V → K) (sym : ∀ u v, colour u v = colour v u)
     (two : ∀ u d, (neighbours colour u d).card = 2) (X Z : Finset V) (d : K) (w : V) :
     ((edges colour X Z d).filter (fun e => e.1 = w ∨ e.2 = w)).card ≤ 4 := by
@@ -5853,8 +5412,6 @@ theorem edge_load (colour : V → V → K) (sym : ∀ u v, colour u v = colour v
   have hN : N.card = 2 := two _ _
   exact (card_le_card sub).trans ((card_union_le _ _).trans (by omega))
 
-/- A reservoir is good for all requests in the given palette and deletion budgets.
-Fin (t+1) indexes nonempty palettes; the empty palette has no matching requests. -/
 def Supports (colour : V → V → K) (sample : Finset (K ⊕ V)) (h vMax cMax : ℕ) : Prop :=
   let D := (univ : Finset K).filter (fun d => Sum.inl d ∈ sample)
   let pool := (univ : Finset V).filter (fun v => Sum.inr v ∈ sample)
@@ -5895,7 +5452,6 @@ noncomputable def failure (colour : V → V → K) (p : ℝ) (h vMax cMax : ℕ)
   classical
   exact ∑ w : (K ⊕ V) → Bool, if ¬ Supports colour (bitSet w) h vMax cMax then bitMass p w else 0
 
-/- The failure probability after independent Bernoulli sampling of vertices and colours. -/
 theorem failure_bound (colour : V → V → K) (sym : ∀ u v, colour u v = colour v u)
     (two : ∀ u d, (neighbours colour u d).card = 2) {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1)
     (h vMax cMax : ℕ) :
@@ -5926,33 +5482,6 @@ theorem failure_bound (colour : V → V → K) (sym : ∀ u v, colour u v = colo
   simpa [pairs,k,bad,pow_two] using all_pairs_tail univ (bitMass p) bitSet p
     (fun w _ => bitMass_nonneg hp hp' w) hp hp' (bit_cylinders p) univ colour pairs incident k
 
-
-
-open Filter Topology in
-/- For up to 100 requested colours and small linear avoidance budgets, the
-failure probability can be made smaller than any positive tolerance, uniformly
-over all two-factorizations of the complete host. -/
-theorem switcher_whp {p ε : ℝ} (hp : 0 < p) (hp' : p ≤ 1) (hε : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ (colour : Fin (2*n+1) → Fin (2*n+1) → Fin n),
-      (∀ u v, colour u v = colour v u) → (∀ u d, (neighbours colour u d).card = 2) →
-      ∀ vMax cMax : ℕ, (vMax:ℝ) ≤ p^3*n/100 → (cMax:ℝ) ≤ p^3*n/100 →
-        failure colour p 99 vMax cMax < ε := by
-  have huge : ∀ᶠ n : ℕ in atTop, (24000:ℝ) ≤ p^3*n := by
-    obtain ⟨N,hN⟩ := exists_nat_ge (24000/p^3)
-    filter_upwards [eventually_ge_atTop N] with n hn
-    have h := hN.trans (Nat.cast_le.mpr hn)
-    have pos : 0 < p^3 := by positivity
-    exact (by simpa [mul_comm] using (div_le_iff₀ pos).mp h)
-  filter_upwards [huge,(all_pairs_rate_tendsto hp).eventually_lt_const hε] with n hn hlimit
-  intro colour sym two vMax cMax hv hc
-  have hk : ((cMax + 2*vMax + 10*99 + 5 : ℕ):ℝ) ≤ p^3*n/12 := by
-    push_cast
-    linarith
-  have hb := failure_bound colour sym two hp.le hp' 99 vMax cMax
-  simp only [Fintype.card_fin] at hb
-  apply lt_of_le_of_lt (hb.trans (mul_le_mul_of_nonneg_left (exp_rate hp.le hp' _ _ hk) (by positivity)))
-  simpa using hlimit
-
 open KotzigLeaf
 
 private theorem no_loop {n : ℕ} (u : Fin (2*n+1)) (d : Fin n) : u ∉ endpoints u d := by
@@ -5974,7 +5503,6 @@ private theorem label_exists {n : ℕ} {u v : Fin (2*n+1)} (h : u ≠ v) :
   obtain ⟨d,_,hd⟩ := mem_biUnion.mp ((palette_covers u).symm ▸ mem_erase.mpr ⟨h.symm,mem_univ _⟩)
   exact ⟨d,hd⟩
 
-/- The near-distance colour. Its positive step is d+1; the diagonal is unused. -/
 noncomputable def nd (n : ℕ) (hn : 0 < n) (u v : Fin (2*n+1)) : Fin n :=
   if h : u ≠ v then (label_exists h).choose else ⟨0,hn⟩
 
@@ -6009,26 +5537,11 @@ theorem nd_two {n : ℕ} (hn : 0 < n) (u : Fin (2*n+1)) (d : Fin n) :
     have ne : v ≠ u := fun e => no_loop u d (e ▸ h)
     exact ⟨mem_univ _,ne,(nd_eq_iff hn ne.symm d).mpr h⟩
 
-open Filter in
-/- In particular, the switcher property holds with high probability for the
-cyclic near-distance colouring in the Kotzig problem. -/
-theorem nd_switcher_whp {p ε : ℝ} (hp : 0 < p) (hp' : p ≤ 1) (hε : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ vMax cMax : ℕ,
-      (vMax:ℝ) ≤ p^3*n/100 → (cMax:ℝ) ≤ p^3*n/100 →
-      failure (nd n hn) p 99 vMax cMax < ε := by
-  filter_upwards [switcher_whp hp hp' hε] with n h
-  intro hn
-  exact h (nd n hn) (nd_symm hn) (nd_two hn)
-
 end KotzigRandomSwitcher
 end
 
-
--- Source module: KotzigPermutation
 section
-/- # Counting sparse bipartite expanders made from random perfect matchings
-Finite counting estimates for Montgomery, *Spanning trees in random graphs*,
-Lemma 3.42, used in the robust template of MPS Lemma 4.2. -/
+
 namespace KotzigPermutation
 open Finset
 variable {I : Type*} [Fintype I] [DecidableEq I]
@@ -6061,8 +5574,6 @@ private theorem fibers_equal (A T : Finset I) (h : A.card = T.card) :
 def inside (A B : Finset I) : Finset (Equiv.Perm I) :=
   univ.filter (fun σ => A.map σ.toEmbedding ⊆ B)
 
-/- The image of a fixed set under a uniform permutation is a uniform subset of
-the same cardinality. Counts are cross-multiplied to include the empty cases. -/
 theorem inside_count (A B : Finset I) :
     (inside A B).card * (Fintype.card I).choose A.card =
       (Fintype.card (Equiv.Perm I)) * B.card.choose A.card := by
@@ -6106,7 +5617,6 @@ theorem choose_ratio (n b a : ℕ) (hb : b ≤ n) :
 def independentInside (k : ℕ) (A B : Finset I) : Finset (Fin k → Equiv.Perm I) :=
   Fintype.piFinset (fun _ => inside A B)
 
-/- Probability that all k independent matchings send A inside B. -/
 theorem independent_bound {n : ℕ} (hn : Fintype.card I = n) (pos : 0 < n) (k : ℕ) (A B : Finset I) :
     ((independentInside k A B).card : ℝ) / Fintype.card (Fin k → Equiv.Perm I) ≤
       ((B.card : ℝ)/n)^(k*A.card) := by
@@ -6129,7 +5639,6 @@ theorem independent_bound {n : ℕ} (hn : Fintype.card I = n) (pos : 0 < n) (k :
   simpa [independentInside,Fintype.card_piFinset,Fintype.card_fun,← div_pow,pow_mul,
     Nat.mul_comm k A.card] using (pow_le_pow_left₀ (by positivity) (ratio.le.trans bound) k)
 
-/- Elementary real upper bound for a binomial coefficient. -/
 theorem choose_upper (n a : ℕ) (ha : 0 < a) :
     (n.choose a : ℝ) ≤ (3*(n:ℝ)/a)^a := by
   have aa : (0:ℝ) < a := by exact_mod_cast ha
@@ -6148,9 +5657,6 @@ theorem choose_upper (n a : ℕ) (ha : 0 < a) :
       simpa [div_eq_mul_inv] using mul_le_mul_of_nonneg_left rat (show 0 ≤ (n:ℝ)^a by positivity)
     _ = _ := by rw [div_pow,mul_pow]; ring
 
-
-/- Uniform summable bound for a Hall obstruction of fixed size t. The
-probabilistic method only needs total failure probability below one. -/
 theorem small_cut_bound {n t : ℕ} (ht : 0 < t) (small : 4*t ≤ n) :
     (n.choose t : ℝ) * n.choose (2*t) * (((2*t:ℕ):ℝ)/n)^(25*t) ≤ (1/100:ℝ)^t := by
   have t0 : (0:ℝ) < t := by exact_mod_cast ht
@@ -6184,8 +5690,6 @@ theorem small_cut_bound {n t : ℕ} (ht : 0 < t) (small : 4*t ≤ n) :
     _ = (54*x^22)^t := by rw [← fac,pow_mul,pow_mul,← mul_pow,← mul_pow]
     _ ≤ _ := pow_le_pow_left₀ (by positivity) bound _
 
-/- Missing a rectangle of side floor(n/4)+1 costs less than a quarter after
-taking the union bound over both vertex subsets. -/
 theorem large_cut_bound {n : ℕ} (hn : 0 < n) :
     (n.choose (n/4+1) : ℝ)^2 * (((n-(n/4+1):ℕ):ℝ)/n)^(25*(n/4+1)) ≤ 1/4 := by
   let r := n/4+1
@@ -6214,15 +5718,8 @@ theorem large_cut_bound {n : ℕ} (hn : 0 < n) :
 end KotzigPermutation
 end
 
-
--- Source module: KotzigTemplate
 section
-/-
-# Robustly matchable templates
 
-Montgomery, *Spanning trees in random graphs*, Lemmas 3.42, 3.43 and 10.7;
-Montgomery–Pokrovskiy–Sudakov, *A proof of Ringel's conjecture*, Lemma 4.2.
--/
 namespace KotzigTemplate
 open Finset
 
@@ -6242,7 +5739,6 @@ theorem nbr_mono {adj : I → J → Prop} {A A' : Finset I} {B B' : Finset J}
   obtain ⟨yb,x,hx,e⟩ := mem_nbr.mp hy
   exact mem_nbr.mpr ⟨hb yb,x,ha hx,e⟩
 
-/- Hall on both sides for small sets; every two large sets must meet an edge. -/
 theorem matching_of_expansion (adj : I → J → Prop) (X : Finset I) (Y : Finset J)
     (balance : X.card = Y.card) (r : ℕ)
     (left : ∀ A ⊆ X, A.card ≤ r → A.card ≤ (nbr adj A Y).card)
@@ -6293,7 +5789,6 @@ theorem matching_of_expansion (adj : I → J → Prop) (X : Finset I) (Y : Finse
     · intro y hy; obtain ⟨x,_,rfl⟩ := mem_image.mp hy; exact (mem_nbr.mp (ok x)).1
     · simp [card_image_of_injective _ hf,balance]
 
-/- Half of A fits in one part of any two-set cover, even if those parts overlap. -/
 private theorem half_part {A P Q : Finset I} (cover : A ⊆ P ∪ Q) :
     ∃ B ⊆ A, (B ⊆ P ∨ B ⊆ Q) ∧ B.card = (A.card+1)/2 := by
   have sub : A ⊆ (A ∩ P) ∪ (A ∩ Q) := by
@@ -6307,13 +5802,11 @@ private theorem half_part {A P Q : Finset I} (cover : A ⊆ P ∪ Q) :
   · obtain ⟨B,hB,e⟩ := exists_subset_card_eq (show (A.card+1)/2 ≤ (A ∩ Q).card by omega)
     exact ⟨B,hB.trans inter_subset_left,Or.inr (hB.trans inter_subset_right),e⟩
 
-/- Local expansion and mixing in the four patches of Montgomery's template. -/
 def Patch (adj : I → J → Prop) (P : Finset I) (Q : Finset J) (r : ℕ) : Prop :=
   (∀ A ⊆ P, A.card ≤ r → 2*A.card ≤ (nbr adj A Q).card) ∧
   (∀ B ⊆ Q, B.card ≤ r → 2*B.card ≤ (nbr (fun y x => adj x y) B P).card) ∧
   (∀ A ⊆ P, ∀ B ⊆ Q, r < A.card → r < B.card → ∃ x ∈ A, ∃ y ∈ B, adj x y)
 
-/- A robust matching survives every permitted choice of the flexible right vertices. -/
 theorem robust_template (adj : I → J → Prop) (P Q : Finset I) (Y Z : Finset J) (r : ℕ)
     (patch : ∀ P' ∈ ({P,Q} : Finset (Finset I)), ∀ Y' ∈ ({Y,Z} : Finset (Finset J)), Patch adj P' Y' r)
     (Z' : Finset J) (selected : Z' ⊆ Z) (balance : (P ∪ Q).card = (Y ∪ Z').card) :
@@ -6354,14 +5847,8 @@ theorem robust_template (adj : I → J → Prop) (P Q : Finset I) (Y Z : Finset 
 end KotzigTemplate
 end
 
-
--- Source module: KotzigExpander
 section
-/-
-# Existence of a sparse bipartite expander patch
-A union of 25 perfect matchings expands each set of at most a quarter
-of either side by a factor of two and joins every pair of larger sets.
--/
+
 namespace KotzigExpander
 open Finset KotzigPermutation KotzigTemplate
 variable {I : Type*} [Fintype I] [DecidableEq I]
@@ -6463,7 +5950,6 @@ private theorem joined {n : ℕ} {σ : Sample I} (good : σ ∉ large I n)
   intro j x hx
   exact mem_compl.mpr (fun he => empty x (ua hx) _ (wb he) ⟨j,rfl⟩)
 
-/- Positive probability suffices; all estimates here hold for every nonempty size. -/
 theorem exists_patch [Nonempty I] :
     ∃ σ : Sample I, Patch (adj σ) univ univ (Fintype.card I/4) := by
   classical
@@ -6511,12 +5997,8 @@ theorem exists_patch [Nonempty I] :
 end KotzigExpander
 end
 
-
--- Source module: KotzigRobustGraph
 section
-/- # A degree-100 robust matching template for every positive size
-This is the auxiliary graph in MPS Lemma 4.2. Four relabelled copies of a
-single expander patch suffice. -/
+
 namespace KotzigRobustGraph
 open Finset KotzigExpander KotzigTemplate
 
@@ -6595,8 +6077,6 @@ private theorem degrees {h : ℕ} (σ : Sample (Base h)) :
       exact mem_image.mpr ⟨(q,j),mem_univ _,by dsimp; rw [inv,eq]⟩
     exact (card_le_card sub).trans (card_image_le.trans (by decide))
 
-/- On 3h left vertices and two classes of 2h right vertices, every selection
-of h vertices from the second class extends the first class to a perfect matching. -/
 theorem exists_robust_graph (h : ℕ) (pos : 0 < h) :
     ∃ E : Left h → Right h → Prop,
       (∀ x, (nbr E {x} univ).card ≤ 100) ∧ (∀ y, (nbr (fun y x => E x y) {y} univ).card ≤ 50) ∧
@@ -6649,12 +6129,8 @@ theorem exists_robust_graph (h : ℕ) (pos : 0 < h) :
 end KotzigRobustGraph
 end
 
-
--- Source module: KotzigPalette
 section
-/- # Relabel the robust matching template by actual reservoir colours
-Montgomery–Pokrovskiy–Sudakov Lemma 4.3, Property J3. Unused flexible slots
-may be dummy vertices, so no further colours are required in the host. -/
+
 namespace KotzigPalette
 open Finset KotzigRobustGraph KotzigTemplate
 
@@ -6748,19 +6224,12 @@ theorem assign {K : Type*} [DecidableEq K] {h k : ℕ} (hh : 0 < h) (D C : Finse
 end KotzigPalette
 end
 
-
--- Source module: KotzigDistributive
 section
-/-
-# Distributive absorption with rainbow matchings
-Matching assembly for Montgomery–Pokrovskiy–Sudakov Lemma 4.3. The sources
-are fixed before the flexible colours are selected.
--/
+
 namespace KotzigDistributive
 open Finset KotzigRandomSwitcher
 variable {V K : Type*} [DecidableEq V] [DecidableEq K]
 
-/- A matching saturates S, stays inside T on the target side, and uses each colour of C once. -/
 structure Covers (colour : V → V → K) (M : Finset (V × V)) (S T : Finset V) (C : Finset K) : Prop where
   sources : M.image Prod.fst = S
   targets : M.image Prod.snd ⊆ T
@@ -6824,7 +6293,6 @@ def Gadget.vertices (g : Gadget V K) : Finset V := g.S ∪ g.T
 def Gadget.works (g : Gadget V K) (colour : V → V → K) (request : Finset K) : Prop :=
   ∀ d ∈ request, ∃ M, Covers colour M g.S g.T (insert d g.aux)
 
-/- Translate a local switcher into a gadget with a fixed source set. -/
 theorem one_gadget [Fintype V] [Fintype K] (colour : V → V → K) (pool : Finset (K ⊕ V))
     (h vMax cMax : ℕ) (supports : Supports colour pool h vMax cMax)
     (X Z banV : Finset V) (banC request : Finset K) (nonempty : request.Nonempty)
@@ -6866,7 +6334,6 @@ theorem one_gadget [Fintype V] [Fintype K] (colour : V → V → K) (pool : Fins
     rcases mem_union.mp h with s|t
     exacts [(mem_sdiff.mp (sx _ s).1).2,(mem_sdiff.mp (target t)).2]
 
-
 structure LocalData [Fintype V] [Fintype K] (colour : V → V → K) (pool : Finset (K ⊕ V))
     (X Z : Finset V) (reserved request : Finset K) (g : Gadget V K) : Prop where
   works : g.works colour request
@@ -6878,7 +6345,6 @@ structure LocalData [Fintype V] [Fintype K] (colour : V → V → K) (pool : Fin
   aux : g.aux ⊆ univ.filter (fun d => Sum.inl d ∈ pool)
   fresh : Disjoint g.aux reserved
 
-/- Pack one switcher per template vertex, reserving every actual template colour. -/
 theorem pack_gadgets [Fintype V] [Fintype K] (colour : V → V → K) (pool : Finset (K ⊕ V))
     (h vMax cMax m : ℕ) (supports : Supports colour pool h vMax cMax)
     (X Z : Finset V) (reserved : Finset K) (req : Fin m → Finset K)
@@ -6901,7 +6367,6 @@ theorem pack_gadgets [Fintype V] [Fintype K] (colour : V → V → K) (pool : Fi
         vd,cd.mono_right subset_union_right⟩)
   exact ⟨G,fun i => ⟨(ok i).1,(ok i).2.1⟩,apart⟩
 
-/- Greedily match the reservoir colours which were never allocated to a switcher. -/
 theorem greedy [Fintype V] [Fintype K] (colour : V → V → K)
     (sym : ∀ u v, colour u v = colour v u) (two : ∀ u d, (neighbours colour u d).card = 2)
     (X Z avoid : Finset V) (R : Finset K)
@@ -6949,7 +6414,6 @@ theorem greedy [Fintype V] [Fintype K] (colour : V → V → K)
     · obtain ⟨i,_,rfl⟩ := mem_image.mp ha; exact (ok i).2.1
     · obtain ⟨i,_,rfl⟩ := mem_image.mp hb; exact (ok i).2.2
 
-/- Assemble the local choices indicated by one matching of the template. -/
 theorem distribute {I : Type*} [Fintype I] (colour : V → V → K)
     (G : I → Gadget V K) (req : I → Finset K) (reserved : Finset K)
     (within : ∀ i, req i ⊆ reserved) (work : ∀ i, (G i).works colour (req i))
@@ -6993,9 +6457,6 @@ theorem glue_two (colour : V → V → K) {M₁ M₂ : Finset (V × V)} {S₁ S�
     (bool_disjoint _ _ ds) (bool_disjoint _ _ dt) (bool_disjoint _ _ dc)
   simpa [Fintype.univ_bool] using all
 
-/- Finite deterministic form of MPS Lemma 4.3. A reservoir providing the
-local switcher property absorbs every k-subset of C. The matching uses every
-reservoir colour, including those outside the flexible template. -/
 theorem absorber [Fintype V] [Fintype K] (colour : V → V → K)
     (sym : ∀ u v, colour u v = colour v u) (two : ∀ u d, (neighbours colour u d).card = 2)
     (sample : Finset (K ⊕ V)) (D₀ : Finset K) (hD : D₀ = univ.filter (fun d => Sum.inl d ∈ sample))
@@ -7083,16 +6544,8 @@ theorem absorber [Fintype V] [Fintype K] (colour : V → V → K)
 end KotzigDistributive
 end
 
-
--- Source module: KotzigAlmostCover
 section
-/-
-# Completing a rainbow matching with three disjoint reservoirs
 
-Finite deterministic assembly underlying Lemma 4.5 of Montgomery, Pokrovskiy
-and Sudakov. All capacities are natural numbers, so the result also covers
-rounding and small source sets.
--/
 namespace KotzigAlmostCover
 open Finset KotzigRandomSwitcher KotzigDistributive
 variable {V K : Type*} [DecidableEq V] [DecidableEq K]
@@ -7101,7 +6554,6 @@ private theorem same_size (c : V → V → K) {M : Finset (V × V)} {S T : Finse
     (h : Covers c M S T G) : S.card = G.card := by
   rw [← h.sources, ← h.colours, card_image_of_injOn h.source_inj, card_image_of_injOn h.colour_inj]
 
-/- One colour can exclude two neighbours, and a used target can exclude one. -/
 theorem finish_small [Fintype V] (c : V → V → K)
     (two : ∀ u d, (neighbours c u d).card ≤ 2) (S T : Finset V) (D : Finset K)
     (degree : ∀ u ∈ S, 3*S.card ≤ (T.filter (fun v => v ≠ u ∧ c u v ∈ D)).card) :
@@ -7141,9 +6593,6 @@ theorem finish_small [Fintype V] (c : V → V → K)
     exact { both with sources := by simpa using both.sources
                       targets := both.targets.trans (union_subset (singleton_subset_iff.mpr vt) h.targets) }
 
-/- The first reservoir nearly covers prescribed colours. The second one
-nearly covers prescribed sources. Degree in the third completes the matching.
-The first stage is skipped when the second reservoir already has capacity. -/
 theorem almost_cover [Fintype V] (c : V → V → K)
     (two : ∀ u d, (neighbours c u d).card ≤ 2)
     (U V₁ V₂ V₀ : Finset V) (C D D₂ : Finset K)
@@ -7211,12 +6660,8 @@ theorem almost_cover [Fintype V] (c : V → V → K)
 end KotzigAlmostCover
 end
 
-
--- Source module: KotzigCoupling
 section
-/- # Comparing vertex and colour reservoirs of different densities
-Couple two independent-bit samples coordinate by coordinate. This transfers
-the uniform-density switcher to the two-density setting of MPS Lemma 4.3. -/
+
 namespace KotzigCoupling
 open Finset KotzigReservoir KotzigRandomSwitcher
 
@@ -7233,7 +6678,6 @@ theorem weight_nonneg (p : A → ℝ) (hp : ∀ i, 0 ≤ p i) (hp' : ∀ i, p i 
   apply prod_nonneg
   intro i _; split <;> linarith [hp i,hp' i]
 
-/- A decreasing event is less likely after increasing the inclusion probabilities. -/
 theorem decreasing_mass [DecidableEq A] (a b : A → ℝ)
     (ha : ∀ i, 0 ≤ a i) (hab : ∀ i, a i ≤ b i) (hb : ∀ i, b i ≤ 1)
     (bad : (A → Bool) → Prop)
@@ -7317,7 +6761,6 @@ def rates (η μ : ℝ) : K ⊕ V → ℝ := Sum.elim (fun _ => η) (fun _ => μ
 
 def rainbowPool (w : K ⊕ V → Bool) : Finset K := univ.filter (fun d => w (Sum.inl d))
 
-/- Exact generating function for the number of reservoir colours. -/
 theorem palette_pgf [DecidableEq K] [DecidableEq V] (η μ z : ℝ) :
     (∑ w : K ⊕ V → Bool, weight (rates η μ) w * z^(rainbowPool w).card) =
       (1+(z-1)*η)^(Fintype.card K) := by
@@ -7355,7 +6798,6 @@ private theorem mgf_tail [DecidableEq A] (p : A → ℝ) (hp : ∀ i, 0 ≤ p i)
   · rw [if_neg e,zero_mul]
     exact mul_nonneg (weight_nonneg p hp hp' w) (Real.exp_pos _).le
 
-/- Concentration of the reservoir colour count above and below its mean. -/
 theorem size_tails [DecidableEq K] [DecidableEq V] (η μ : ℝ) (hη : 0 ≤ η) (hμ : 0 ≤ μ) (η1 : η ≤ 1) (μ1 : μ ≤ 1) :
     let n : ℝ := Fintype.card K
     mass (rates (K:=K) (V:=V) η μ) (fun w => ((rainbowPool w).card:ℝ) < η*n/4) ≤ Real.exp (-η*n/4) ∧
@@ -7395,19 +6837,13 @@ theorem size_tails [DecidableEq K] [DecidableEq V] (η μ : ℝ) (hη : 0 ≤ η
 end KotzigCoupling
 end
 
-
--- Source module: KotzigRandomAbsorber
 section
-/- # Random distributive absorption for a matching
-A quantitative uniform version of MPS Lemma 4.3. Vertex and colour reservoirs
-have independent, potentially different, inclusion probabilities. -/
+
 namespace KotzigRandomAbsorber
 open Finset KotzigReservoir KotzigRandomSwitcher KotzigDistributive KotzigCoupling
 
 variable {V K : Type*} [Fintype V] [Fintype K] [DecidableEq V] [DecidableEq K]
 
-/- All admissible replete pairs and flexible colour palettes work after one sample.
-The repletion threshold uses the density, not the observed reservoir size. -/
 def Good (colour : V → V → K) (η : ℝ) (Q : ℕ) (w : K ⊕ V → Bool) : Prop :=
   let D := rainbowPool w
   ((D.card:ℝ) ≤ 2*η*Fintype.card K) ∧
@@ -7452,7 +6888,6 @@ private theorem three_events {A : Type*} [Fintype A] [DecidableEq A] (p : A → 
   · rw [if_neg e]
     split_ifs <;> linarith
 
-/- The finite bound holds also when both sampling rates vary with n. -/
 theorem failure_estimate (colour : V → V → K) (sym : ∀ u v, colour u v = colour v u)
     (two : ∀ u d, (neighbours colour u d).card = 2) (η μ : ℝ)
     (hη : 0 ≤ η) (hμ : 0 ≤ μ) (η1 : η ≤ 1) (μ1 : μ ≤ 1) (Q : ℕ)
@@ -7474,60 +6909,10 @@ theorem failure_estimate (colour : V → V → K) (sym : ∀ u v, colour u v = c
   dsimp only [n] at h
   linarith [s.1,s.2]
 
-open Filter Topology in
-/- Every sufficiently large two-factorized K_(2n+1) has the distributive
-absorber with high probability, uniformly over all the permitted requests. -/
-theorem absorber_whp {η μ ε : ℝ} (hη : 0 < η) (hμ : 0 < μ) (η1 : η ≤ 1) (μ1 : μ ≤ 1)
-    (hε : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ colour : Fin (2*n+1) → Fin (2*n+1) → Fin n,
-      (∀ u v, colour u v = colour v u) → (∀ u d, (neighbours colour u d).card = 2) →
-      ∀ Q : ℕ, 120000*(Q:ℝ) ≤ (min η μ)^3*n →
-        mass (rates η μ) (fun w => ¬ Good colour η Q w) < ε := by
-  let p := min η μ
-  have pp : 0 < p := lt_min hη hμ
-  have p1 : p ≤ 1 := (min_le_left _ _).trans η1
-  have pe : p^3 ≤ η := (by simpa using (pow_le_pow_of_le_one pp.le p1 (by decide : 1 ≤ 3)) : p^3 ≤ p).trans (min_le_left _ _)
-  have lim : Tendsto (fun n : ℕ => Real.exp (-η*(n:ℝ)/4)) atTop (𝓝 0) := by
-    have e : Real.exp (-(η/4)) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
-    have hg := tendsto_pow_const_mul_const_pow_of_lt_one 0 (Real.exp_pos _).le e
-    apply hg.congr
-    intro n
-    simp only [pow_zero,one_mul,← Real.exp_nat_mul]
-    congr 1; ring
-  filter_upwards [switcher_whp pp p1 (show 0 < ε/2 by linarith),
-    lim.eventually_lt_const (show 0 < ε/4 by linarith)] with n sw sm
-  intro colour sym two Q hQ
-  change 120000*(Q:ℝ) ≤ p^3*n at hQ
-  have room : 12*(Q:ℝ) ≤ η*n := by
-    have q0 := (show 0 ≤ (Q:ℝ) by positivity)
-    linarith [mul_le_mul_of_nonneg_right pe ((show 0 ≤ (n:ℝ) by positivity))]
-  have f := failure_estimate colour sym two η μ hη.le hμ.le η1 μ1 Q (by simpa using room)
-  simp only [Fintype.card_fin] at f
-  have b := sw colour sym two (1200*Q) (301*Q) (by push_cast; linarith) (by push_cast; linarith [(show 0 ≤ (Q:ℝ) by positivity)])
-  change failure colour p _ _ _ < ε/2 at b
-  change _ ≤ failure colour p _ _ _ + _ at f
-  linarith
-
-open Filter in
-/- The same simultaneous absorption statement for the near-distance colouring. -/
-theorem cyclic_absorber_whp {η μ ε : ℝ} (hη : 0 < η) (hμ : 0 < μ) (η1 : η ≤ 1)
-    (μ1 : μ ≤ 1) (hε : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ Q : ℕ, 120000*(Q:ℝ) ≤ (min η μ)^3*n →
-      mass (rates η μ) (fun w => ¬ Good (nd n hn) η Q w) < ε := by
-  filter_upwards [absorber_whp hη hμ η1 μ1 hε] with n h
-  intro hn
-  exact h (nd n hn) (nd_symm hn) (nd_two hn)
-
 end KotzigRandomAbsorber
 end
 
-
--- Source module: KotzigExactAssembly
 section
-/- # Recovering every prescribed colour in Case A
-
-Finite matching assembly for MPS Lemma 2.6. The middle matching can be chosen
-after the first matching reveals precisely which colours it missed. -/
 
 namespace KotzigExactAssembly
 open Finset KotzigRandomSwitcher KotzigDistributive
@@ -7537,8 +6922,6 @@ theorem balance (c : V → V → K) {M : Finset (V × V)} {S T : Finset V} {G : 
     (h : Covers c M S T G) : S.card = G.card := by
   rw [← h.sources, ← h.colours, card_image_of_injOn h.source_inj, card_image_of_injOn h.colour_inj]
 
-/- Prescribe every colour of R on edges into Z, then use fresh colours of B
-to match the remaining sources into W. This is MPS Lemma 4.4 with integer budgets. -/
 theorem prescribed [Fintype V] [Fintype K] (c : V → V → K)
     (sym : ∀ u v, c u v = c v u) (two : ∀ u d, (neighbours c u d).card = 2)
     (S Z W : Finset V) (R B : Finset K) (targets : Disjoint Z W) (pal : Disjoint R B)
@@ -7557,8 +6940,6 @@ theorem prescribed [Fintype V] [Fintype K] (c : V → V → K)
   exact { all with sources := all.sources.trans eq
                    targets := all.targets.trans (union_subset_union tz (Subset.rfl)) }
 
-/- The unmatched colours in A determine the request for the second matching.
-The unused colours of B then determine the request for the third matching. -/
 theorem assemble (c : V → V → K) (X₁ X₂ X₃ V₁ V₂ V₃ : Finset V) (A B D : Finset K)
     (sources : Disjoint X₁ X₂) (sources₃ : Disjoint (X₁ ∪ X₂) X₃)
     (targets : Disjoint V₁ V₂) (targets₃ : Disjoint (V₁ ∪ V₂) V₃)
@@ -7596,15 +6977,8 @@ theorem assemble (c : V → V → K) (X₁ X₂ X₃ V₁ V₂ V₃ : Finset V) 
 end KotzigExactAssembly
 end
 
-
--- Source module: KotzigDegrees
 section
-/- # Degrees into independent random colour and vertex sets
-Montgomery–Pokrovskiy–Sudakov Lemma 3.15, with an explicit finite probability bound.
-At an anchor, the two neighbours of each colour give two injections. Each
-injection has the exact binomial generating function, even though the two
-counts share the same colour coins.
--/
+
 namespace KotzigDegrees
 open Finset KotzigReservoir KotzigCoupling KotzigRandomSwitcher
 variable {A K V : Type*} [Fintype A] [Fintype K] [Fintype V] [DecidableEq A] [DecidableEq K] [DecidableEq V]
@@ -7711,7 +7085,6 @@ private theorem arm_tail (f : K ↪ V) (η μ : ℝ) (η0 : 0 ≤ η) (μ0 : 0 �
 def available (colour : V → V → K) (w : K ⊕ V → Bool) (x : V) : Finset V :=
   univ.filter (fun v => v ≠ x ∧ w (Sum.inr v) = true ∧ w (Sum.inl (colour x v)) = true)
 
-/- At one anchor there are two disjoint labelled witness sets. -/
 private theorem witnesses (colour : V → V → K) (x : V) (two : ∀ d, (neighbours colour x d).card = 2) :
     ∃ l r : K ↪ V, ∀ w, (arm l w).card + (arm r w).card ≤ (available colour w x).card := by
   classical
@@ -7741,8 +7114,6 @@ private theorem witnesses (colour : V → V → K) (x : V) (two : ∀ d, (neighb
     exact ne i e.symm
   simpa [card_union_of_disjoint dis] using card_le_card (union_subset (sub L lm) (sub R rm))
 
-/- MPS Lemma 3.15. Simultaneously every vertex has at least ημn available
-neighbours, except on an event of mass at most 2|V| exp(-ημn/8). -/
 theorem degrees_failure (colour : V → V → K) (two : ∀ x d, (neighbours colour x d).card = 2)
     (η μ : ℝ) (η0 : 0 ≤ η) (μ0 : 0 ≤ μ) (η1 : η ≤ 1) (μ1 : μ ≤ 1) :
     mass (rates η μ) (fun w => ∃ x, ((available colour w x).card:ℝ) < η*μ*Fintype.card K) ≤
@@ -7788,34 +7159,11 @@ theorem degrees_failure (colour : V → V → K) (two : ∀ x d, (neighbours col
         rw [if_neg a,if_neg e]
     _ ≤ _ := by simpa only [card_univ] using uni
 
-open Filter Topology in
-/- At fixed positive densities the failure bound is o(1/n) on K_(2n+1). -/
-theorem degrees_rate {η μ : ℝ} (η0 : 0 < η) (μ0 : 0 < μ) :
-    Tendsto (fun n : ℕ => (n:ℝ)*(2*(n:ℝ)+1)*(2*Real.exp (-(η*μ*(n:ℝ))/8))) atTop (𝓝 0) := by
-  let q := Real.exp (-(η*μ/8))
-  have q1 : q < 1 := Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr (by positivity))
-  have l (k : ℕ) := tendsto_pow_const_mul_const_pow_of_lt_one k (Real.exp_pos _).le q1
-  have rate := ((l 2).const_mul 4).add ((l 1).const_mul 2)
-  simp only [mul_zero,add_zero] at rate
-  apply rate.congr
-  intro n
-  change 4*((n:ℝ)^2*q^n) + 2*((n:ℝ)^1*q^n) = _
-  have eq : Real.exp (-(η*μ*(n:ℝ))/8) = q^n := by
-    rw [show -(η*μ*(n:ℝ))/8 = n*(-(η*μ/8)) by ring,Real.exp_nat_mul]
-  rw [eq]; ring
-
 end KotzigDegrees
 end
 
-
--- Source module: KotzigShiftEnergy
 section
-/-
-# Shift correlations for prescribed colours in a cyclic host
-A random vertex reservoir has small total squared centred autocorrelation.
-This single statistic bounds the number of deficient translations for every
-source set simultaneously, including source sets chosen after sampling.
--/
+
 namespace KotzigShiftEnergy
 open Finset KotzigCoupling KotzigReservoir
 
@@ -7829,7 +7177,7 @@ private theorem translate (g : G → ℝ) (a : G) : (∑ c, g (a+c)) = ∑ c, g 
   Equiv.sum_comp (Equiv.addLeft a) g
 
 omit [DecidableEq G] in
-/- Second moment of the translate sums, expressed by autocorrelations. -/
+
 theorem rows (f : G → ℝ) (A : Finset G) :
     ∑ c, (∑ a ∈ A, f (a+c))^2 = ∑ a ∈ A, ∑ b ∈ A, corr f (b-a) := by
   have one (a b : G) : (∑ c, f (a+c)*f (b+c)) = corr f (b-a) := by
@@ -7854,7 +7202,7 @@ theorem row_bound (f : G → ℝ) (A : Finset G) :
     _ = _ := by simp
 
 omit [DecidableEq G] in
-/- Uniform translation discrepancy, with no entropy loss for the choice of A or B. -/
+
 theorem deficient (f : G → ℝ) (A B : Finset G) (t : ℝ) (t0 : 0 ≤ t)
     (low : ∀ c ∈ B, (∑ a ∈ A, f (a+c)) ≤ -t) :
     ((B.card:ℝ)*t^2)^2 ≤ (A.card:ℝ)^2 * Fintype.card G * energy f := by
@@ -7910,8 +7258,6 @@ private theorem collision (x d y : G) (nd : d ≠ 0) (notNear : y ∉ ({x,x+d,x-
   have h := centred_prod p S (insert_nonempty ..)
   simpa [S,prod_insert,xa,yx.symm,xy,ya.symm,ay,yy,mul_assoc] using h
 
-/- Expected squared shift correlation at nonzero d is at most 3|G|.
-Only overlapping endpoint pairs can contribute, including possible 2-torsion. -/
 theorem corr_second (d : G) (nd : d ≠ 0) (p : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1) :
     (∑ w : G → Bool, weight (fun _ => p) w * (corr (fun x => centred p (w x)) d)^2) ≤
       3*Fintype.card G := by
@@ -7954,7 +7300,6 @@ theorem corr_second (d : G) (nd : d ≠ 0) (p : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 
     _ ≤ ∑ _x : G, (3:ℝ) := sum_le_sum fun x _ => row x
     _ = _ := by simp [mul_comm]
 
-/- The fourth-moment energy of a centred Bernoulli reservoir is O(|G|²). -/
 theorem expected_energy (p : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1) :
     (∑ w : G → Bool, weight (fun _ => p) w * energy (fun x => centred p (w x))) ≤
       4*(Fintype.card G : ℝ)^2 := by
@@ -7986,21 +7331,13 @@ theorem expected_energy (p : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1) :
 end KotzigShiftEnergy
 end
 
-
--- Source module: KotzigCyclicPrescribed
 section
-/- # Prescribed-colour matching into a random cyclic reservoir
 
-A shift-correlation proof of the near-distance instance of MPS Lemma 3.21.
-The sample is chosen before both the arbitrary source set and the prescribed
-colours. No independent randomness in either requested set is needed.
--/
 namespace KotzigCyclicPrescribed
 open Finset KotzigLeaf KotzigReservoir KotzigRandomSwitcher KotzigCoupling KotzigDistributive KotzigShiftEnergy
 
 abbrev Host (n : ℕ) := Fin (2*n+1)
 
-/- A matching misses fewer than b of the requested colours. -/
 def Good {n : ℕ} (hn : 0 < n) (p : ℝ) (a b : ℕ) (w : Host n → Bool) : Prop :=
   ∀ (U : Finset (Host n)) (C : Finset (Fin n)), a ≤ U.card →
     16*(C.card:ℝ) ≤ p*U.card →
@@ -8068,8 +7405,6 @@ private theorem energy_of_failure {n : ℕ} (hn : 0 < n) (p : ℝ) (p0 : 0 ≤ p
     _ ≤ 16*((U.card:ℝ)^2*Fintype.card (Host n)*energy f) := mul_le_mul_of_nonneg_left E (by norm_num)
     _ = _ := by change 16*(u^2*_ * _) = _; ring
 
-/- Uniform finite failure bound for the cyclic host; it is O(1/n) for
-fixed positive p and both thresholds proportional to n. -/
 theorem failure_bound {n : ℕ} (hn : 0 < n) (p : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1) (a b : ℕ) (ha : 0 < a) :
     mass (fun _ : Host n => p) (fun w => ¬ Good hn p a b w) * ((b:ℝ)*p^2*a)^2 ≤
       64*((2*n+1:ℕ):ℝ)^3 := by
@@ -8099,56 +7434,11 @@ theorem failure_bound {n : ℕ} (hn : 0 < n) (p : ℝ) (p0 : 0 ≤ p) (p1 : p �
       by_cases e : ¬Good hn p a b w <;> simp [e]
     _ ≤ _ := combined.trans (by dsimp [N,Host]; simp; ring_nf; rfl)
 
-open Filter in
-/- For linear-size sources and a linear error tolerance, one random reservoir
-works with high probability for every permitted prescribed-colour request. -/
-theorem prescribed_whp {p α β ε : ℝ} (p0 : 0 < p) (p1 : p ≤ 1) (α0 : 0 < α)
-    (β0 : 0 < β) (ε0 : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ a b : ℕ, α*n ≤ a → β*n ≤ b →
-      mass (fun _ : Host n => p) (fun w => ¬ Good hn p a b w) < ε := by
-  let D := β*p^2*α
-  have D0 : 0 < D := by dsimp [D]; positivity
-  obtain ⟨N,big⟩ := exists_nat_gt (1728/(ε*D^2))
-  filter_upwards [eventually_ge_atTop N] with n hn
-  intro n0 a b aL bL
-  have nr : 0 < (n:ℝ) := by exact_mod_cast n0
-  have a0 : 0 < a := by exact_mod_cast (mul_pos α0 nr).trans_le aL
-  let P := mass (fun _ : Host n => p) (fun w => ¬ Good n0 p a b w)
-  have upper := failure_bound n0 p p0.le p1 a b a0
-  change P*_ ≤ _ at upper
-  push_cast at upper
-  have cap : (2*(n:ℝ)+1)^3 ≤ (3*(n:ℝ))^3 := by
-    have one : (1:ℝ) ≤ n := by exact_mod_cast n0
-    exact pow_le_pow_left₀ (by positivity) (by linarith) 3
-  have coef : D*(n:ℝ)^2 ≤ (b:ℝ)*p^2*a := by
-    calc
-      _ = ((β*n)*p^2)*(α*n) := by dsimp [D]; ring
-      _ ≤ _ := mul_le_mul (mul_le_mul_of_nonneg_right bL (sq_nonneg _)) aL (by positivity) (by positivity)
-  have large : 1728 < ε*D^2*n := by
-    have := big.trans_le (Nat.cast_le.mpr hn)
-    simpa [mul_comm] using (div_lt_iff₀ (show 0 < ε*D^2 by positivity)).mp this
-  by_contra! low
-  have contra : ε*D^2*n ≤ 1728 := by
-    apply le_of_mul_le_mul_right _ (show 0 < (n:ℝ)^3 by positivity)
-    calc
-      _ = ε*(D*(n:ℝ)^2)^2 := by ring
-      _ ≤ P*((b:ℝ)*p^2*a)^2 := mul_le_mul low (pow_le_pow_left₀ (by positivity) coef 2) (by positivity)
-        (ε0.le.trans low)
-      _ ≤ 64*(3*(n:ℝ))^3 := upper.trans (mul_le_mul_of_nonneg_left cap (by norm_num))
-      _ = _ := by ring
-  exact (not_le_of_gt large) contra
-
 end KotzigCyclicPrescribed
 end
 
-
--- Source module: KotzigAmplification
 section
-/- # Amplifying the cyclic prescribed-colour estimate
-Taking the union of two independent sparse reservoirs squares the failure
-bound for a decreasing event. This supplies the o(1/n) error needed for
-the simultaneous finishing estimates in MPS Section 4.
--/
+
 namespace KotzigAmplification
 open Finset KotzigReservoir KotzigCoupling
 variable {A : Type*} [Fintype A] [DecidableEq A]
@@ -8177,7 +7467,6 @@ private theorem union_fiber (p q : ℝ) (w : A → Bool) :
   intro i _
   cases e : w i <;> simp [F,side,e] <;> ring
 
-/- For a decreasing event, failure on the union forces failure on both independent draws. -/
 theorem union_mass (p q : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1) (q0 : 0 ≤ q) (q1 : q ≤ 1)
     (E : (A → Bool) → Prop) (down : ∀ u v, bitSet u ⊆ bitSet v → E v → E u) :
     mass (fun _ => p+q-p*q) E ≤ mass (fun _ => p) E * mass (fun _ => q) E := by
@@ -8224,8 +7513,6 @@ private theorem good_mono {n : ℕ} (hn : 0 < n) (p : ℝ) (a b : ℕ) (u v : Ho
   obtain ⟨S,T,G,M,s,t,dis,pal,miss,match'⟩ := ok U C size bound
   exact ⟨S,T,G,M,s,t.trans sub,dis,pal,miss,match'⟩
 
-/- The amplified estimate, after reserving half the density in the
-allowable request-size bound. It is O(1/n²) for linear thresholds. -/
 theorem cyclic_square_bound {n : ℕ} (hn : 0 < n) (p : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1)
     (a b : ℕ) (ha : 0 < a) :
     mass (fun _ : Host n => p) (fun w => ¬ Good hn (p/2) a b w) *
@@ -8255,64 +7542,11 @@ theorem cyclic_square_bound {n : ℕ} (hn : 0 < n) (p : ℝ) (p0 : 0 ≤ p) (p1 
       exact mul_le_mul_of_nonneg_right both (sq_nonneg _)
     _ ≤ _ := pow_le_pow_left₀ (mul_nonneg nn b0) base 2
 
-open Filter in
-/- Uniform o(1/n) failure probability for linearly sized source sets and error
-tolerances, at fixed density. Requests can be chosen after the reservoir. -/
-theorem cyclic_prescribed_o_inv {p α β ε : ℝ} (p0 : 0 < p) (p1 : p ≤ 1)
-    (α0 : 0 < α) (β0 : 0 < β) (ε0 : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ a b : ℕ, α*n ≤ a → β*n ≤ b →
-      (n:ℝ)*mass (fun _ : Host n => p) (fun w => ¬ Good hn (p/2) a b w) < ε := by
-  let D := β*(p/2)^2*α
-  have D0 : 0 < D := by dsimp [D]; positivity
-  obtain ⟨N,big⟩ := exists_nat_gt (1728^2/(ε*D^4))
-  filter_upwards [eventually_ge_atTop N] with n hn
-  intro n0 a b aL bL
-  have nr : 0 < (n:ℝ) := by exact_mod_cast n0
-  have a0 : 0 < a := by exact_mod_cast (mul_pos α0 nr).trans_le aL
-  let P := mass (fun _ : Host n => p) (fun w => ¬ Good n0 (p/2) a b w)
-  have P0 : 0 ≤ P := by
-    classical
-    apply sum_nonneg
-    intro w _; split <;> first | exact weight_nonneg _ (fun _ => p0.le) (fun _ => p1) _ | exact le_rfl
-  have bound := cyclic_square_bound n0 p p0.le p1 a b a0
-  change P*_ ≤ _ at bound
-  push_cast at bound
-  have cap : (64*(2*(n:ℝ)+1)^3)^2 ≤ (64*(3*(n:ℝ))^3)^2 := by
-    have one : (1:ℝ) ≤ n := by exact_mod_cast n0
-    apply pow_le_pow_left₀ (by positivity)
-    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) (by linarith) 3) (by norm_num)
-  have coef : D*(n:ℝ)^2 ≤ (b:ℝ)*(p/2)^2*a := by
-    calc
-      _ = ((β*n)*(p/2)^2)*(α*n) := by dsimp [D]; ring
-      _ ≤ _ := mul_le_mul (mul_le_mul_of_nonneg_right bL (sq_nonneg _)) aL (by positivity) (by positivity)
-  have summary : P*D^4*(n:ℝ)^2 ≤ 1728^2 := by
-    apply le_of_mul_le_mul_right _ (show 0 < (n:ℝ)^6 by positivity)
-    calc
-      _ = P*(D*(n:ℝ)^2)^4 := by ring
-      _ ≤ P*((b:ℝ)*(p/2)^2*a)^4 := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) coef _) P0
-      _ ≤ _ := (bound.trans cap).trans_eq (by ring)
-  have large : 1728^2 < ε*D^4*n := by
-    have e := big.trans_le (Nat.cast_le.mpr hn)
-    simpa [mul_comm] using (div_lt_iff₀ (show 0 < ε*D^4 by positivity)).mp e
-  by_contra! low
-  apply (not_le_of_gt large)
-  calc
-    _ ≤ ((n:ℝ)*P)*D^4*n := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right low (by positivity)) nr.le
-    _ = P*D^4*n^2 := by ring
-    _ ≤ _ := summary
-
 end KotzigAmplification
 end
 
-
--- Source module: KotzigFinishingLaw
 section
-/- # Probability bounds for the cyclic three-reservoir matching
 
-The sample space may couple the reservoirs arbitrarily, subject to the
-stated marginal laws and the required disjointness. The almost-perfect
-matching into the middle reservoir is the remaining input from MPS 3.19.
--/
 namespace KotzigFinishingLaw
 open Finset KotzigReservoir KotzigCoupling KotzigDistributive KotzigRandomSwitcher
 open KotzigAlmostCover KotzigCyclicPrescribed KotzigDegrees
@@ -8321,12 +7555,9 @@ variable {Ω A : Type*} [Fintype Ω] [Fintype A] [DecidableEq A]
 noncomputable def prob (ρ : Ω → ℝ) (E : Ω → Prop) : ℝ := by
   classical exact ∑ ω, if E ω then ρ ω else 0
 
-/- The distribution of the projected bit vector, on every event. -/
 def HasLaw (ρ : Ω → ℝ) (sample : Ω → A → Bool) (p : A → ℝ) : Prop :=
   ∀ E : (A → Bool) → Prop, prob ρ (fun ω => E (sample ω)) = mass p E
 
-/- A one-sided additive binomial tail for a palette with Bernoulli
-inclusion probabilities, on any underlying finite probability space. -/
 theorem palette_tail (ρ : Ω → ℝ) (pos : ∀ ω, 0 ≤ ρ ω) (D : Ω → Finset A)
     (p t : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1) (t0 : 0 ≤ t) (t1 : t ≤ 1)
     (law : Cylinders univ ρ D p) :
@@ -8418,8 +7649,6 @@ def completes {n : ℕ} (hn : 0 < n) (V : Finset (Host n)) (reserve : Finset (Fi
     U.card + slack ≤ C.card → U.card+b ≤ q+cap →
       ∃ (M : Finset (Host n × Host n)) (G : Finset (Fin n)), G ⊆ C ∧ Covers (nd n hn) M U V G
 
-/- Finite failure bound. All terms except the middle-reservoir input
-are explicit. No independence between the three stages is assumed. -/
 theorem cyclic_finishing_bound {n : ℕ} (hn : 0 < n) (ρ : Ω → ℝ) (pos : ∀ ω, 0 ≤ ρ ω)
     (w₁ : Ω → Host n → Bool) (w₀ : Ω → Fin n ⊕ Host n → Bool)
     (V₂ : Ω → Finset (Host n)) (D : Ω → Finset (Fin n))
@@ -8501,15 +7730,8 @@ theorem cyclic_finishing_bound {n : ℕ} (hn : 0 < n) (ρ : Ω → ℝ) (pos : �
 end KotzigFinishingLaw
 end
 
-
--- Source module: KotzigBoundedDifferences
 section
-/- # Bounded differences on a finite Bernoulli cube
 
-A direct exponential-moment proof for a product of Boolean coins. This
-will also apply to symmetrically repeated colour indicators by bounding the
-effect of changing the underlying colour coin.
--/
 namespace KotzigBoundedDifferences
 open Finset KotzigReservoir KotzigFinishingLaw
 
@@ -8575,7 +7797,6 @@ private theorem two_point (p L t x y : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1) (L0 : 
   dsimp only [g] at *
   linarith
 
-/- Exponential moment for the centered observable f. -/
 theorem mgf {m : ℕ} (p L t : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1) (L0 : 0 ≤ L)
     (tt : |t| *L ≤ 1) (f : (Fin m → Bool) → ℝ) (lip : Bounded f L) :
     mean p (fun w => Real.exp (t*(f w-mean p f))) ≤ Real.exp (m*(t*L)^2) := by
@@ -8606,8 +7827,6 @@ theorem mgf {m : ℕ} (p L t : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1) (L0 : 0 ≤ L)
       _ ≤ _ := (mul_le_mul_of_nonneg_right sub (Real.exp_pos _).le).trans_eq (by
         rw [← Real.exp_add,Nat.cast_succ]; congr 1; ring)
 
-/- A two-sided additive tail, with a free exponential parameter.
-Choosing t proportional to x/(m L²) gives Gaussian decay. -/
 theorem tail {m : ℕ} (p L t x : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1) (L0 : 0 ≤ L)
     (t0 : 0 ≤ t) (tt : t*L ≤ 1) (f : (Fin m → Bool) → ℝ) (lip : Bounded f L) :
     prob (bitMass p) (fun w => x ≤ |f w-mean p f|) ≤ 2*Real.exp (m*(t*L)^2-t*x) := by
@@ -8644,12 +7863,8 @@ theorem tail {m : ℕ} (p L t x : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1) (L0 : 0 ≤
 end KotzigBoundedDifferences
 end
 
-
--- Source module: KotzigRepleteSampling
 section
-/- # Simultaneous splitting of replete pairs
-One vertex sample controls every colour class as well as its own size.
-The event is used for deterministic existence separately for each input pair. -/
+
 namespace KotzigRepleteSampling
 open Finset Filter KotzigReservoir KotzigBoundedDifferences KotzigFinishingLaw KotzigCyclicPrescribed
 
@@ -8683,8 +7898,6 @@ private theorem bounded {m : ℕ} (a : Fin m → ℕ) (cap : ∀ i, a i ≤ 4) :
     rw [agree j ne,sub_self]
   · simp
 
-/- Quantitative tail for a weighted sample at arbitrary finite size. This
-also applies when the deviation and sampling rate depend on the host size. -/
 theorem weighted_tail {m : ℕ} (a : Fin m → ℕ) (cap : ∀ i, a i ≤ 4)
     (p t x : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1) (t0 : 0 ≤ t) (t4 : t*4 ≤ 1) :
     prob (bitMass p) (fun w => x ≤ |((∑ i ∈ bitSet w, a i : ℕ) : ℝ)-p*(∑ i, a i : ℕ)|)
@@ -8692,60 +7905,11 @@ theorem weighted_tail {m : ℕ} (a : Fin m → ℕ) (cap : ∀ i, a i ≤ 4)
   simpa [expectation,score,bitSet,sum_filter] using
     (tail p 4 t x p0 p1 (by norm_num) t0 t4 _ (bounded a cap))
 
-/- Simultaneously approximate n+1 counts with individual vertex weights at most
-four. The weights can be chosen afresh for each input after all reservoirs are known. -/
-theorem sample (p δ : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1) (δ0 : 0 < δ) :
-    ∀ᶠ n : ℕ in atTop, ∀ a : Option (Fin n) → Host n → ℕ, (∀ j i, a j i ≤ 4) →
-      ∃ U : Finset (Host n), ∀ j,
-        |((∑ i ∈ U, a j i : ℕ) : ℝ) - p * (∑ i, a j i : ℕ)| < δ*n := by
-  let t := min (1/4 : ℝ) (δ/96)
-  have t0 : 0 < t := lt_min (by norm_num) (by positivity)
-  have t4 : t*4 ≤ 1 := by have := min_le_left (1/4 : ℝ) (δ/96); dsimp [t]; linarith
-  have ts : 96*t ≤ δ := by have := min_le_right (1/4 : ℝ) (δ/96); dsimp [t]; linarith
-  let q := Real.exp (-t*δ/2)
-  have q0 : 0 ≤ q := (Real.exp_pos _).le
-  have q1 : q < 1 := Real.exp_lt_one_iff.mpr (by nlinarith [mul_pos t0 δ0])
-  have lim := (tendsto_pow_const_mul_const_pow_of_lt_one 1 q0 q1).const_mul (4:ℝ)
-  simp only [mul_zero] at lim
-  filter_upwards [lim.eventually_lt_const (show (0:ℝ) < 1 by norm_num),eventually_ge_atTop 1] with n small hn
-  intro a cap
-  classical
-  let bad (j : Option (Fin n)) (w : Host n → Bool) := δ*n ≤ |score (a j) w-mean p (score (a j))|
-  have expEq : Real.exp ((-t*δ/2)*n) = q^n := by rw [mul_comm,Real.exp_nat_mul]
-  have nn : (1:ℝ) ≤ n := by exact_mod_cast hn
-  have one (j) : prob (bitMass p) (bad j) ≤ 2*q^n := by
-    apply (tail p 4 t (δ*n) p0 p1 (by norm_num) t0.le t4 _ (bounded (a j) (cap j))).trans
-    rw [← expEq]
-    apply mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (by norm_num)
-    push_cast
-    nlinarith [mul_nonneg (show 0 ≤ (n:ℝ)-1 by linarith) (sq_nonneg t),
-      mul_nonneg (mul_nonneg t0.le (sub_nonneg.mpr ts)) (show 0 ≤ (n:ℝ) by positivity)]
-  have union := union_bound univ (bitMass p) (fun w _ => bitMass_nonneg p0 p1 w)
-    (univ : Finset (Option (Fin n))) bad (2*q^n) (fun j _ => one j)
-  have existsGood : ∃ w, ∀ j, ¬bad j w := by
-    by_contra! no
-    simp [no] at union
-    have norm := bit_cylinders (A := Host n) p ∅
-    simp at norm
-    rw [norm] at union
-    simp only [pow_one] at small
-    nlinarith [mul_nonneg (show 0 ≤ (n:ℝ)-1 by linarith) (pow_nonneg q0 n)]
-  obtain ⟨w,good⟩ := existsGood
-  refine ⟨bitSet w,fun j => ?_⟩
-  have ok := lt_of_not_ge (good j)
-  change |score (a j) w - mean p (score (a j))| < _ at ok
-  simpa [expectation,score,bitSet,sum_filter] using ok
-
 end KotzigRepleteSampling
 end
 
-
--- Source module: KotzigRepletePartition
 section
-/- # Partitioning replete colour classes
-In the cyclic near-distance host, any collection of colour classes of linear
-size survives a balanced split of the target set. A small prescribed-size
-source subset can also retain a linear supply of every colour. -/
+
 namespace KotzigRepletePartition
 open Finset Filter KotzigRandomSwitcher KotzigCyclicPrescribed
 
@@ -8793,8 +7957,6 @@ theorem right_inter {V K : Type*} [DecidableEq V] [DecidableEq K]
   simp only [edges,mem_filter,mem_product,mem_inter]
   tauto
 
-/- Deleting A from the source loses at most four edges per deleted vertex
-in each colour class, even when X and Z overlap. -/
 theorem deletion {n : ℕ} (c : Host n → Host n → Fin n) (sym : ∀ u v, c u v = c v u)
     (two : ∀ u d, (neighbours c u d).card = 2) (X Z A : Finset (Host n)) (d : Fin n) :
     (edges c X Z d).card ≤ (edges c (X \ A) Z d).card + 4*A.card := by
@@ -8811,62 +7973,11 @@ theorem deletion {n : ℕ} (c : Host n → Host n → Fin n) (sym : ∀ u v, c u
   change E.card ≤ _
   omega
 
-/- Divide Z into two disjoint pieces, each retaining at least one third of
-the given linear lower bound for every colour simultaneously. -/
-theorem split_target (ξ : ℝ) (ξ0 : 0 < ξ) : ∀ᶠ n : ℕ in atTop,
-    ∀ c : Host n → Host n → Fin n, (∀ u v, c u v = c v u) → (∀ u d, (neighbours c u d).card = 2) →
-    ∀ X Z : Finset (Host n), (∀ d, ξ*n ≤ ((edges c X Z d).card:ℝ)) →
-    ∃ Z₁ Z₂, Disjoint Z₁ Z₂ ∧ Z₁ ∪ Z₂ = Z ∧ ∀ d,
-      ξ*n/3 ≤ ((edges c X Z₁ d).card:ℝ) ∧ ξ*n/3 ≤ ((edges c X Z₂ d).card:ℝ) := by
-  filter_upwards [KotzigRepleteSampling.sample (1/2:ℝ) (ξ/6) (by norm_num) (by norm_num) (by positivity)] with n sample
-  intro c sym two X Z rich
-  obtain ⟨U,_,ok⟩ := counts _ _ sample (edges c X Z) Prod.snd Z
-    (fun d u => load c sym two X Z d u _ (fun _ => .inr rfl))
-  refine ⟨Z ∩ U,Z \ U,disjoint_left.mpr (fun _ h k => (Finset.mem_sdiff.mp k).2 (mem_inter.mp h).2),by ext; simp; tauto,fun d => ?_⟩
-  have comp : (edges c X Z d).filter (fun e => e.2 ∉ U) = edges c X (Z \ U) d := by
-    ext e; simp only [edges,mem_filter,mem_product,Finset.mem_sdiff]; tauto
-  have eq := card_filter_add_card_filter_not (s:=edges c X Z d) (fun e => e.2 ∈ U)
-  rw [right_inter,comp] at eq
-  have re : ((edges c X (Z ∩ U) d).card:ℝ)+(edges c X (Z \ U) d).card = (edges c X Z d).card := by exact_mod_cast eq
-  have h := abs_lt.mp (ok d)
-  rw [right_inter] at h
-  constructor <;> linarith [rich d]
-
-/- Thin X, and extend the result to exactly m sources. The two real
-inequalities expose the rounding room needed for the prescribed size and
-the retained edge budget. -/
-theorem thin_source (p δ : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1) (δ0 : 0 < δ) :
-    ∀ᶠ n : ℕ in atTop, ∀ c : Host n → Host n → Fin n, (∀ u v, c u v = c v u) →
-      (∀ u d, (neighbours c u d).card = 2) → ∀ X Z : Finset (Host n), ∀ m : ℕ,
-      m ≤ X.card → p*X.card+δ*n ≤ m →
-      ∃ Y ⊆ X, Y.card = m ∧ ∀ d, p*(edges c X Z d).card-δ*n ≤ ((edges c Y Z d).card:ℝ) := by
-  filter_upwards [KotzigRepleteSampling.sample p δ p0 p1 δ0] with n sample
-  intro c sym two X Z m mx budget
-  obtain ⟨U,sz,ok⟩ := counts p δ sample (edges c X Z) Prod.fst X
-    (fun d u => load c sym two X Z d u _ (fun _ => .inl rfl))
-  have bound : (X ∩ U).card ≤ m := by exact_mod_cast (show ((X ∩ U).card:ℝ) ≤ m by linarith [(abs_lt.mp sz).2])
-  obtain ⟨Y,uy,yx,size⟩ := exists_subsuperset_card_eq inter_subset_left bound mx
-  refine ⟨Y,yx,size,fun d => ?_⟩
-  have lo := (abs_lt.mp (ok d)).1
-  rw [left_inter] at lo
-  have mono : edges c (X ∩ U) Z d ⊆ edges c Y Z d := by
-    intro e he
-    obtain ⟨h,rest⟩ := mem_filter.mp he
-    exact mem_filter.mpr ⟨mem_product.mpr ⟨uy (mem_product.mp h).1,(mem_product.mp h).2⟩,rest⟩
-  linarith [show ((edges c (X ∩ U) Z d).card:ℝ) ≤ (edges c Y Z d).card by exact_mod_cast card_le_card mono]
-
 end KotzigRepletePartition
 end
 
-
--- Source module: KotzigCorrelationTail
 section
-/- # Concentration of sums of products of two Bernoulli coordinates
 
-The two coordinate maps may repeat or coincide. The fluctuation depends
-on the number of summands touched by a single coin, and the bias depends
-on the number of summands that use the same coin twice.
--/
 namespace KotzigCorrelationTail
 open Finset KotzigShiftEnergy KotzigBoundedDifferences KotzigReservoir KotzigCoupling KotzigFinishingLaw
 variable {J : Type*} [Fintype J] [DecidableEq J] {m : ℕ}
@@ -8930,8 +8041,6 @@ theorem bias (l r : J → Fin m) (p : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1) :
       · simp [e,zero j e]
     _ = _ := by simp
 
-/- Uniform in the coordinate maps. No independence between distinct
-summands is required. -/
 theorem tail (l r : J → Fin m) (M : ℕ)
     (load : ∀ i, (univ.filter (fun j => l j = i ∨ r j = i)).card ≤ M)
     (p t x : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1) (t0 : 0 ≤ t) (tt : t*(2*M) ≤ 1) :
@@ -8947,15 +8056,8 @@ theorem tail (l r : J → Fin m) (M : ℕ)
 end KotzigCorrelationTail
 end
 
-
--- Source module: KotzigCyclicRegularity
 section
-/- # Uniform shift regularity for cyclic vertex and colour reservoirs
 
-A colour coin occurs at opposite offsets in the cyclic host. The diagonal
-is assigned an arbitrary colour, so a fibre contains at most three points.
-At any nonzero shift there are at most three coincident-coordinate terms.
--/
 namespace KotzigCyclicRegularity
 open Finset KotzigLeaf KotzigReservoir KotzigCyclicPrescribed KotzigRandomSwitcher KotzigShiftEnergy
 open KotzigCorrelationTail KotzigFinishingLaw
@@ -9032,8 +8134,6 @@ private theorem load (label : G → Fin m) (fibre : ∀ i, (univ.filter (fun x =
 def Regular (label : G → Fin m) (p κ : ℝ) (w : Fin m → Bool) : Prop :=
   ∀ d : G, d ≠ 0 → |corr (fun x => centred p (w (label x))) d| < κ*Fintype.card G
 
-/- A nonzero shift correlation rarely exceeds κ|G|. This union bound is
-exponentially small even after multiplication by |G|. -/
 theorem failure (label : G → Fin m) (size : m ≤ Fintype.card G)
     (fibre : ∀ i, (univ.filter (fun x => label x = i)).card ≤ 3)
     (collide : ∀ d : G, d ≠ 0 → (univ.filter (fun x => label x = label (x+d))).card ≤ 3)
@@ -9097,7 +8197,6 @@ theorem colour_failure {n : ℕ} (hn : 0 < n) (p κ : ℝ) (p0 : 0 ≤ p) (p1 : 
     p κ p0 p1 κ0 κ1).trans_eq
   simp [Host]
 
-/- Uniform exceptional-shift count for any set chosen after seeing the sample. -/
 theorem exceptional (label : G → Fin m) (p κ τ : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1)
     (κ0 : 0 ≤ κ) (τ0 : 0 ≤ τ) (w : Fin m → Bool) (good : Regular label p κ w) (A : Finset G) :
     let f := fun x => centred p (w (label x))
@@ -9133,16 +8232,8 @@ theorem exceptional (label : G → Fin m) (p κ τ : ℝ) (p0 : 0 ≤ p) (p1 : p
 end KotzigCyclicRegularity
 end
 
-
--- Source module: KotzigNibbleVariance
 section
-/- # Degree variance for a round of independent deletions
 
-A row survives when every coin in its finite footprint survives. Two rows
-may overlap. If every coin belongs to at most L footprints, the variance
-is at most the deletion probability times L times the total footprint size.
-For a nibble this applies after fixing the survival of the central vertex.
--/
 namespace KotzigNibbleVariance
 open Finset KotzigReservoir KotzigFinishingLaw
 variable {Ω I A : Type*} [Fintype Ω] [DecidableEq A]
@@ -9183,8 +8274,6 @@ private theorem overlap_sum (T : Finset I) (row : I → Finset A) (X : Finset A)
 def survivors (T : Finset I) (row : I → Finset A) (coins : Ω → Finset A) (ω : Ω) : ℕ :=
   (T.filter (fun i => row i ⊆ coins ω)).card
 
-/- Exact first moment and a variance bound for all surviving rows. The
-underlying finite sample can contain unrelated or redundant randomness. -/
 theorem moments (ρ : Ω → ℝ) (coins : Ω → Finset A) (s : ℝ) (s0 : 0 ≤ s) (s1 : s ≤ 1)
     (law : Cylinders univ ρ coins s) (T : Finset I) (row : I → Finset A) (L : ℕ)
     (load : ∀ a, (T.filter (fun i => a ∈ row i)).card ≤ L) :
@@ -9243,7 +8332,6 @@ theorem moments (ρ : Ω → ℝ) (coins : Ω → Finset A) (s : ℝ) (s0 : 0 �
       exact_mod_cast overlap_sum T row (row i) L (fun a _ => load a)
     _ = _ := by simp [mul_sum,mul_assoc]
 
-/- Chebyshev's bound in the finite cylinder model. -/
 theorem deviation (ρ : Ω → ℝ) (nn : ∀ ω, 0 ≤ ρ ω) (coins : Ω → Finset A)
     (s : ℝ) (s0 : 0 ≤ s) (s1 : s ≤ 1) (law : Cylinders univ ρ coins s)
     (T : Finset I) (row : I → Finset A) (L : ℕ)
@@ -9274,9 +8362,6 @@ private theorem power_gap (s : ℝ) (s0 : 0 ≤ s) (s1 : s ≤ 1) {m n b : ℕ}
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
-/- An incidence system for one nibble round. Real edges are represented
-by distinct coins incident to all three endpoints. Private rejection coins
-can be added to make every vertex incident to exactly D coins. -/
 theorem residual_degree (ρ : Ω → ℝ) (nn : ∀ ω, 0 ≤ ρ ω) (coins : Ω → Finset A)
     (s : ℝ) (s0 : 0 ≤ s) (s1 : s ≤ 1) (law : Cylinders univ ρ coins s)
     (star : V → Finset A) (D k : ℕ) (regular : ∀ v, (star v).card = D)
@@ -9361,15 +8446,8 @@ theorem residual_degree (ρ : Ω → ℝ) (nn : ∀ ω, 0 ≤ ρ ω) (coins : Ω
 end KotzigNibbleVariance
 end
 
-
--- Source module: KotzigNibbleRound
 section
-/- # Matching and uncovered deletions in one nibble round
 
-A real edge enters the matching if its own coin is deleted and all other
-coins at its three endpoints survive. Vertices touched by a deletion leave
-the residual graph whether or not their edge enters the matching.
--/
 namespace KotzigNibbleRound
 open Finset KotzigReservoir KotzigFinishingLaw
 variable {Ω I A V : Type*} [Fintype Ω] [DecidableEq A] [DecidableEq V]
@@ -9377,7 +8455,6 @@ variable {Ω I A V : Type*} [Fintype Ω] [DecidableEq A] [DecidableEq V]
 def selected (coins : Ω → Finset A) (coin : I ↪ A) (support : I → Finset A) (i : I) (ω : Ω) : Prop :=
   coin i ∉ coins ω ∧ (support i).erase (coin i) ⊆ coins ω
 
-/- Exact probability of an isolated real edge. -/
 theorem edge_probability (ρ : Ω → ℝ) (coins : Ω → Finset A) (s : ℝ)
     (law : Cylinders univ ρ coins s) (coin : I ↪ A) (support : I → Finset A) (i : I)
     (inc : coin i ∈ support i) :
@@ -9401,8 +8478,7 @@ theorem edge_probability (ρ : Ω → ℝ) (coins : Ω → Finset A) (s : ℝ)
   unfold prob; rw [eq] at sum; linarith
 
 omit [Fintype Ω] [DecidableEq V] in
-/- Selected real edges have disjoint endpoints. The definition of an
-endpoint's star includes the coin of every real edge through that endpoint. -/
+
 theorem matching (T : Finset I) (ends : I → Finset V) (star : V → Finset A)
     (coin : I ↪ A) (inc : ∀ i ∈ T, ∀ v ∈ ends i, coin i ∈ star v)
     (coins : Ω → Finset A) (ω : Ω) :
@@ -9422,9 +8498,6 @@ private theorem either_none_or_one [DecidableEq I] (S : Finset I) (h : S.card �
   · rw [if_pos e,show S.card = 1 by have := card_pos.mpr e; omega]; simp
   · simp [not_nonempty_iff_eq_empty.mp e]
 
-/- A bound on unusable deleted vertices. At maximum degree D there is only
-a quadratic loss in the marking rate; smaller real degree gives an explicit
-additional term for private rejection coins. -/
 theorem wasted_vertex [DecidableEq I] (ρ : Ω → ℝ) (coins : Ω → Finset A)
     (s : ℝ) (s0 : 0 ≤ s) (s1 : s ≤ 1) (law : Cylinders univ ρ coins s)
     (xstar : Finset A) (D : ℕ) (size : xstar.card = D) (T : Finset I)
@@ -9498,14 +8571,8 @@ theorem wasted_vertex [DecidableEq I] (ρ : Ω → ℝ) (coins : Ω → Finset A
 end KotzigNibbleRound
 end
 
-
--- Source module: KotzigNibblePadding
 section
-/- # Equalizing the deletion probabilities of a rainbow matching nibble
 
-Add private rejection coins to each vertex up to the maximum degree. They
-preserve all pairwise codegrees and only ever touch a single vertex.
--/
 namespace KotzigNibblePadding
 open Finset
 variable {V I : Type*}
@@ -9551,16 +8618,8 @@ theorem arity [Fintype V] [DecidableEq V] [DecidableEq I] (star : V → Finset I
 end KotzigNibblePadding
 end
 
-
--- Source module: KotzigHypergraphRound
 section
-/- # A finite nibble round in a three-uniform hypergraph
 
-Input degrees may vary up to D. Private deletions equalize the vertex
-survival probabilities. The theorem gives a matching, a disjoint induced
-residual graph, a bound on uncovered deleted vertices, and a per-vertex
-degree concentration estimate in that *same* random round.
--/
 namespace KotzigHypergraphRound
 open Finset KotzigReservoir KotzigFinishingLaw KotzigNibblePadding KotzigNibbleRound
 variable {V I : Type*} [Fintype V] [Fintype I] [DecidableEq V] [DecidableEq I]
@@ -9675,14 +8734,8 @@ theorem one_round (E : Finset I) (ends : I → Finset V) (D k : ℕ)
 end KotzigHypergraphRound
 end
 
-
--- Source module: KotzigNibbleChoice
 section
-/- # Selecting a single nibble outcome
 
-Control lost sources, exceptional degrees, and the number of surviving
-sources simultaneously. All tolerances and constants are finite.
--/
 namespace KotzigNibbleChoice
 open Finset KotzigReservoir KotzigFinishingLaw KotzigNibblePadding KotzigHypergraphRound
 variable {Ω V I : Type*} [Fintype Ω] [Fintype V] [Fintype I] [DecidableEq V] [DecidableEq I]
@@ -9724,9 +8777,6 @@ private theorem pick (ρ : Ω → ℝ) (nn : ∀ ω, 0 ≤ ρ ω) (norm : ∑ ω
   rw [sum_add_distrib,sum_add_distrib,norm] at sum
   exact (not_lt_of_ge sum) small
 
-/- Uniform degree exceptions, loss among the chosen source class, and its
-survival count for one outcome. The hypothesis is an explicit error budget
-that can be checked using only scalar parameters. -/
 theorem choose_round (E : Finset I) (ends : I → Finset V) (X : Finset V)
     (D k lo : ℕ) (three : ∀ i ∈ E, (ends i).card = 3) (cap : ∀ v, (incident E ends v).card ≤ D)
     (thin : ∀ x v, x ≠ v → (incident E ends x ∩ incident E ends v).card ≤ k)
@@ -9798,10 +8848,8 @@ theorem choose_round (E : Finset I) (ends : I → Finset V) (X : Finset V)
 end KotzigNibbleChoice
 end
 
-
--- Source module: KotzigNibbleStep
 section
-/- # Removing irregular vertices and passing to the next nibble round -/
+
 namespace KotzigNibbleStep
 open Finset KotzigHypergraphRound KotzigNibbleChoice
 variable {V I : Type*} [DecidableEq V] [DecidableEq I]
@@ -9847,8 +8895,6 @@ structure Step (E : Finset I) (ends : I → Finset V) (X : Finset V) (s : ℝ)
   upper : ∀ v, (incident nextEdges ends v).card ≤ D'
   lower : ∀ v ∈ nextSources, lo' ≤ (incident nextEdges ends v).card
 
-/- A deterministic step that can be iterated. Its scalar hypotheses bound
-the next maximum degree and the next source minimum degree after pruning. -/
 theorem step [Fintype V] [Fintype I] (E : Finset I) (ends : I → Finset V) (X : Finset V)
     (D k lo D' lo' : ℕ) (three : ∀ i ∈ E, (ends i).card = 3) (cap : ∀ v, (incident E ends v).card ≤ D)
     (thin : ∀ x v, x ≠ v → (incident E ends x ∩ incident E ends v).card ≤ k)
@@ -9930,15 +8976,8 @@ theorem step [Fintype V] [Fintype I] (E : Finset I) (ends : I → Finset V) (X :
 end KotzigNibbleStep
 end
 
-
--- Source module: KotzigNibbleIteration
 section
-/- # Finite iteration of the rainbow matching nibble
 
-The index counts rounds remaining. With m rounds, start at index m, make
-the transitions m → m-1 → ... → 0, then leave the small final source class
-unmatched. Every condition on the schedule involves only scalar parameters.
--/
 namespace KotzigNibbleIteration
 open Finset KotzigHypergraphRound KotzigNibbleStep
 variable {V I : Type*} [DecidableEq V] [DecidableEq I]
@@ -9955,7 +8994,6 @@ structure Rates where
   b : ℝ
   t : ℝ
 
-/- Scalar requirements for one transition. -/
 structure Admissible (vertices k : ℕ) (old new : State) (r : Rates) : Prop where
   s0 : 0 ≤ r.s
   s1 : r.s ≤ 1
@@ -9978,8 +9016,6 @@ private theorem vertices_mono {P Q : Finset I} (ends : I → Finset V) (pq : P �
   obtain ⟨i,hi,vi⟩ := mem_biUnion.mp hv
   exact mem_biUnion.mpr ⟨i,pq hi,vi⟩
 
-/- A matching misses at most the final source cap plus the sum of the
-per-round waste allowances. Each step uses the same input codegree limit. -/
 theorem iterate [Fintype V] [Fintype I] (ends : I → Finset V) (k : ℕ)
     (st : ℕ → State) (rate : ℕ → Rates) (m : ℕ)
     (valid : ∀ j < m, Admissible (Fintype.card V) k (st (j+1)) (st j) (rate j))
@@ -10042,16 +9078,8 @@ theorem iterate [Fintype V] [Fintype I] (ends : I → Finset V) (k : ℕ)
 end KotzigNibbleIteration
 end
 
-
--- Source module: KotzigNibbleSchedule
 section
-/- # Scalar parameters for the rainbow matching nibble
 
-Survive each coin with probability exp(-δ/D). The probability of retaining
-a vertex is then exp(-δ), independently of the current maximum degree D.
-The regular degree trajectory has multiplier exp(-2δ). The error budget
-below has no large powers or implicit probability terms.
--/
 namespace KotzigNibbleSchedule
 open KotzigNibbleIteration
 
@@ -10112,14 +9140,8 @@ theorem admissible (v k : ℕ) (old new : State) (Dpos : 0 < old.cap)
 end KotzigNibbleSchedule
 end
 
-
--- Source module: KotzigNibbleScaling
 section
-/- # Realizing normalized nibble schedules in large finite hosts
 
-Round the maximum degree up and the source minimum degree down. The
-scale-dependent conditions are elementary lower bounds on the host order.
--/
 namespace KotzigNibbleScaling
 open KotzigNibbleIteration KotzigNibbleSchedule
 
@@ -10188,190 +9210,29 @@ theorem transition (N k : ℕ) (d l H d' l' H' δ z a b t : ℝ)
     linarith [mul_le_mul_of_nonneg_right size n0.le]
 
 open Filter
-private theorem eventually_linear (c y : ℝ) (hc : 0 < c) :
-    ∀ᶠ n : ℕ in atTop, y ≤ c*n := by
-  obtain ⟨N,hN⟩ := exists_nat_gt (y/c)
-  filter_upwards [eventually_ge_atTop N] with n hn
-  exact (div_le_iff₀' hc).mp (hN.le.trans (Nat.cast_le.mpr hn))
-
-theorem transition_eventually (k : ℕ) (d l H d' l' H' δ z a b t : ℝ)
-    (d0 : 0 < d) (l0 : 0 ≤ l) (l'0 : 0 ≤ l') (ld : l ≤ d) (H0 : 0 ≤ H)
-    (δ0 : 0 < δ) (z0 : 0 < z) (a0 : 0 < a) (b0 : 0 < b) (t0 : 0 < t)
-    (gap : d-l ≤ δ*d/2) (waste : 16*H*δ^2 ≤ a)
-    (upper : d*Real.exp (-2*δ)+2*z ≤ d') (lower : l'+2*z+b*k ≤ l*Real.exp (-2*δ))
-    (size : H*Real.exp (-δ)+t ≤ H') :
-    ∀ᶠ N : ℕ in atTop, Admissible N k (scaled N d l H) (scaled N d' l' H')
-      (rates (scaled N d l H).cap δ (z*N) (a*N) (b*N) (t*N)) := by
-  filter_upwards [eventually_ge_atTop 1,eventually_linear (δ*d) 4 (mul_pos δ0 d0),
-    eventually_linear z (1+3*k*δ) z0,eventually_linear (z^2*b) (24*k*δ*(d+1)) (by positivity),
-    eventually_linear (t^2) (12*δ*H) (sq_pos_of_pos t0)] with N n0 h₁ h₂ h₃ h₄
-  exact transition N k d l H d' l' H' δ z a b t d0 l0 l'0 ld H0 δ0 z0 a0 b0 t0 gap waste upper lower size n0 h₁ h₂ h₃ h₄
 
 end KotzigNibbleScaling
 end
 
-
--- Source module: KotzigNibbleProfile
 section
-/- # Existence of an arbitrarily accurate finite nibble schedule -/
+
 namespace KotzigNibbleProfile
 open Filter KotzigNibbleIteration KotzigNibbleSchedule KotzigNibbleScaling Finset
-
-private theorem time_scale (ε : ℝ) (ep : 0 < ε) :
-    ∃ (m : ℕ) (δ : ℝ), 0 < δ ∧ (Real.exp (-δ))^m+32*m*δ^2 < ε := by
-  let e := min ε 1
-  have e0 : 0 < e := lt_min ep (by norm_num)
-  obtain ⟨m,δ,δ0,_,stop,_,_,_⟩ := KotzigNibbleTime.controlled e e0 (min_le_right ..)
-  refine ⟨m,δ,δ0,lt_of_le_of_lt stop ?_⟩
-  have bound : e ≤ ε := min_le_left ..
-  linarith
-
-/- For fixed positive degree density and any loss tolerance, sufficiently
-regular dense three-graphs admit a schedule with total loss at most εN. -/
-theorem profile (k : ℕ) (c ε : ℝ) (c0 : 0 < c) (ep : 0 < ε) :
-    ∃ γ : ℝ, 0 < γ ∧ γ < c ∧ ∀ᶠ N : ℕ in atTop,
-      ∃ (m : ℕ) (st : ℕ → State) (r : ℕ → Rates),
-        (∀ j < m, Admissible N k (st (j+1)) (st j) (r j)) ∧
-        (st m).cap = ⌈(c+γ)*N⌉₊ ∧ (st m).low = ⌊(c-γ)*N⌋₊ ∧
-        (st m).sources = N ∧ (st 0).sources + ∑ j ∈ range m, ((r j).a+(r j).b) ≤ ε*N := by
-  obtain ⟨m,δ,δ0,stop⟩ := time_scale ε ep
-  let u := Real.exp (-2*δ)
-  let q := Real.exp (-δ)
-  have u0 : 0 < u := Real.exp_pos _
-  have q0 : 0 < q := Real.exp_pos _
-  have u1 : u ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
-  have q1 : q ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
-  let K : ℝ := k+4
-  have K4 : 4 ≤ K := by dsimp [K]; linarith [(show (0:ℝ) ≤ k by positivity)]
-  have Kpos : 0 < K := by linarith
-  let C := c*u^m
-  have C0 : 0 < C := by dsimp [C]; positivity
-  let slack := ε-(q^m+32*m*δ^2)
-  have slack0 : 0 < slack := sub_pos.mpr stop
-  let room := min 1 (min C (min (δ*C) slack))
-  have pos : 0 < room := lt_min (by norm_num) (lt_min C0 (lt_min (mul_pos δ0 C0) slack0))
-  let ζ := room/(4*((m:ℝ)+1)*K)
-  have den : 0 < 4*((m:ℝ)+1)*K := by positivity
-  have ζ0 : 0 < ζ := div_pos pos den
-  have eq : 4*((m:ℝ)+1)*K*ζ = room := by dsimp [ζ]; field_simp
-  have R1 : room ≤ 1 := min_le_left .. 
-  have RC : room ≤ C := (min_le_right ..).trans (min_le_left ..)
-  have Rδ : room ≤ δ*C := (min_le_right ..).trans ((min_le_right ..).trans (min_le_left ..))
-  have Rs : room ≤ slack := (min_le_right ..).trans ((min_le_right ..).trans (min_le_right ..))
-  let margin (i : ℕ) := ((i:ℝ)+1)*K*ζ
-  let d (i : ℕ) := c*u^i+margin i
-  let l (i : ℕ) := c*u^i-margin i
-  let H (i : ℕ) := q^i+i*ζ
-  have mu0 (i : ℕ) : 0 < margin i := by dsimp [margin]; positivity
-  have ke : ζ ≤ K*ζ := by nlinarith [mul_nonneg (show 0 ≤ K-1 by linarith) ζ0.le]
-  have part (i : ℕ) (hi : i ≤ m) : 4*margin i ≤ room := by
-    rw [← eq]
-    dsimp [margin]
-    have : ((i:ℝ)+1)*K*ζ ≤ ((m:ℝ)+1)*K*ζ := by gcongr
-    linarith
-  have small (i : ℕ) (hi : i ≤ m) : (i:ℝ)*ζ ≤ margin i := by
-    dsimp [margin]
-    nlinarith [mul_le_mul_of_nonneg_left ke (Nat.cast_nonneg i)]
-  have minc (i) (hi : i ≤ m) : C ≤ c*u^i := mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one u0.le u1 hi) c0.le
-  have low (i) (hi : i ≤ m) : 0 ≤ l i := by
-    dsimp [l]; linarith [part i hi,minc i hi,mu0 i]
-  have oldpos (i) : 0 < d i := add_pos (mul_pos c0 (pow_pos u0 _)) (mu0 i)
-  have H0 (i) : 0 ≤ H i := by dsimp [H]; positivity
-  have H2 (i) (hi : i ≤ m) : H i ≤ 2 := by
-    dsimp [H]; linarith [small i hi,part i hi,pow_le_one₀ q0.le q1 (n:=i),mu0 i]
-  have step (i) (hi : i < m) := transition_eventually k (d i) (l i) (H i) (d (i+1)) (l (i+1)) (H (i+1))
-    δ ζ (32*δ^2) ζ ζ (oldpos i) (low i hi.le) (low _ hi) (by dsimp [l,d]; linarith [mu0 i])
-    (H0 i) δ0 ζ0 (by positivity) ζ0 ζ0 (by
-      have h := part i hi.le
-      have cmp := mul_le_mul_of_nonneg_left (minc i hi.le) δ0.le
-      dsimp [d,l]; nlinarith [mul_nonneg δ0.le (mu0 i).le]) (by
-      nlinarith [mul_le_mul_of_nonneg_right (H2 i hi.le) (sq_nonneg δ)]) (by
-      change d i*u+2*ζ ≤ d (i+1)
-      have prod := mul_le_mul_of_nonneg_left u1 (mu0 i).le
-      have kζ := mul_le_mul_of_nonneg_right K4 ζ0.le
-      dsimp only [d,margin] at prod ⊢
-      push_cast; rw [pow_succ]; linarith) (by
-      change l (i+1)+2*ζ+ζ*k ≤ l i*u
-      have prod := mul_le_mul_of_nonneg_left u1 (mu0 i).le
-      dsimp only [l,margin] at prod ⊢
-      rw [pow_succ,Nat.cast_succ]; dsimp [K] at *; linarith) (by
-      change H i*q+ζ ≤ H (i+1)
-      have p := mul_le_mul_of_nonneg_left q1 (show 0 ≤ (i:ℝ)*ζ by positivity)
-      dsimp [H]; rw [pow_succ,Nat.cast_succ]; linarith)
-  have all := (eventually_all_finset (range m)).mpr (fun i hi => step i (mem_range.mp hi))
-  refine ⟨margin 0,mu0 0,?_,?_⟩
-  · have cmp := minc 0 (Nat.zero_le _)
-    simp only [pow_zero,mul_one] at cmp
-    linarith [part 0 (Nat.zero_le _),mu0 0]
-  filter_upwards [all] with N valid
-  let st (j : ℕ) := scaled N (d (m-j)) (l (m-j)) (H (m-j))
-  let r (j : ℕ) := rates (st (j+1)).cap δ (ζ*N) ((32*δ^2)*N) (ζ*N) (ζ*N)
-  refine ⟨m,st,r,?_,by simp [st,scaled,d],by simp [st,scaled,l],by simp [st,scaled,H],?_⟩
-  · intro j hj
-    have index : m-(j+1)+1 = m-j := by omega
-    have h := valid (m-(j+1)) (mem_range.mpr (by omega))
-    simpa only [st,r,index] using h
-  · change H (m-0)*N+(∑ _j ∈ range m, ((32*δ^2)*N+ζ*N)) ≤ ε*N
-    simp only [Nat.sub_zero,sum_const,card_range,nsmul_eq_mul]
-    have loss : H m + (m:ℝ)*(32*δ^2+ζ) ≤ ε := by
-      dsimp only [H]
-      dsimp only [slack] at Rs
-      linarith [small m le_rfl,part m le_rfl,mu0 m]
-    linarith [mul_le_mul_of_nonneg_right loss (Nat.cast_nonneg N)]
 
 end KotzigNibbleProfile
 end
 
-
--- Source module: KotzigDenseMatching
 section
-/- # Near-perfect matchings in dense bounded-codegree hypergraphs
 
-For fixed positive degree density, three-uniform hypergraphs with bounded
-codegree have a matching covering almost all specified sources, provided
-the source degrees are close to the global maximum. No lower degree bound
-is needed on the other two vertex classes. Only the existence conclusion
-of the nibble is needed for MPS Lemma 3.19.
--/
 namespace KotzigDenseMatching
 open Finset Filter KotzigHypergraphRound KotzigNibbleIteration
 universe u v
 
-/- Degree density and loss tolerance are relative to the full vertex count.
-The tolerance γ and the size threshold are uniform in the hypergraph. -/
-theorem near_perfect (k : ℕ) (c ε : ℝ) (c0 : 0 < c) (ep : 0 < ε) :
-    ∃ (γ : ℝ) (N₀ : ℕ), 0 < γ ∧ γ < c ∧
-      ∀ {V : Type u} {I : Type v} [Fintype V] [Fintype I] [DecidableEq V] [DecidableEq I],
-      let N := Fintype.card V
-      N₀ ≤ N → ∀ (E : Finset I) (ends : I → Finset V) (X : Finset V),
-      (∀ i ∈ E, (ends i).card = 3) →
-      (∀ v, (incident E ends v).card ≤ ⌈(c+γ)*N⌉₊) →
-      (∀ x v, x ≠ v → (incident E ends x ∩ incident E ends v).card ≤ k) →
-      (∀ x ∈ X, ⌊(c-γ)*N⌋₊ ≤ (incident E ends x).card) →
-      ∃ M ⊆ E, (M : Set I).PairwiseDisjoint ends ∧ ((X \ M.biUnion ends).card:ℝ) ≤ ε*N := by
-  obtain ⟨γ,g0,gc,when⟩ := KotzigNibbleProfile.profile k c ε c0 ep
-  obtain ⟨N₀,go⟩ := eventually_atTop.mp when
-  refine ⟨γ,N₀,g0,gc,?_⟩
-  intro V I _ _ _ _ N large E ends X three cap codeg minD
-  obtain ⟨m,st,r,valid,upper,lower,start,finish⟩ := go N large
-  obtain ⟨M,sub,match',loss⟩ := iterate ends k st r m valid E X three
-    (fun v => (upper ▸ cap v)) codeg (fun x hx => lower ▸ minD x hx)
-    (by rw [start]; exact_mod_cast X.card_le_univ)
-  exact ⟨M,sub,match',loss.trans finish⟩
-
 end KotzigDenseMatching
 end
 
-
--- Source module: KotzigRainbowNibble
 section
-/- # Nearly spanning rainbow matchings from a bounded-colour bipartite graph
 
-The source, target and colour of every edge are the three vertices of its
-hyperedge. The matching theorem below is the existence input for MPS 3.19.
-It is uniform in the host and allows the graph and palette to be chosen
-after the preceding regularization. No edge-marginal conclusion is asserted.
--/
 namespace KotzigRainbowNibble
 open Finset KotzigDistributive KotzigHypergraphRound
 universe u v
@@ -10422,75 +9283,14 @@ theorem thin (E : Finset (V × V)) (c : V → V → K) (k : ℕ) (k1 : 1 ≤ k)
   · have n : d ≠ d' := fun eq => ne (eq ▸ rfl)
     simp [fun e : V × V => show ¬(d = c e.1 e.2 ∧ d' = c e.1 e.2) from fun h => n (h.1.trans h.2.symm)]
 
-/- A dense, locally k-bounded coloured graph contains a rainbow matching
-missing at most εN source vertices. Here N = 2|V|+|K| counts both copies of
-the vertex type and the palette. Vertices outside X and small colour classes
-only need the degree upper bound. -/
-theorem near_perfect (k : ℕ) (k1 : 1 ≤ k) (p ε : ℝ) (p0 : 0 < p) (ep : 0 < ε) :
-    ∃ (γ : ℝ) (N₀ : ℕ), 0 < γ ∧ γ < p ∧
-      ∀ {V : Type u} {K : Type v} [Fintype V] [Fintype K] [DecidableEq V] [DecidableEq K],
-      let N := 2*Fintype.card V + Fintype.card K
-      N₀ ≤ N → ∀ (c : V → V → K) (E : Finset (V × V)) (X : Finset V),
-      (∀ x d, (E.filter (fun e => x = e.1 ∧ d = c e.1 e.2)).card ≤ k) →
-      (∀ y d, (E.filter (fun e => y = e.2 ∧ d = c e.1 e.2)).card ≤ k) →
-      (∀ x, (E.filter (fun e => x = e.1)).card ≤ ⌈(p+γ)*N⌉₊) →
-      (∀ y, (E.filter (fun e => y = e.2)).card ≤ ⌈(p+γ)*N⌉₊) →
-      (∀ d, (E.filter (fun e => d = c e.1 e.2)).card ≤ ⌈(p+γ)*N⌉₊) →
-      (∀ x ∈ X, ⌊(p-γ)*N⌋₊ ≤ (E.filter (fun e => x = e.1)).card) →
-      ∃ M ⊆ E, Covers c M (M.image Prod.fst) (M.image Prod.snd) (M.image (fun e => c e.1 e.2)) ∧
-        ((X \ M.image Prod.fst).card:ℝ) ≤ ε*N := by
-  classical
-  obtain ⟨γ,N₀,g0,gp,main⟩ := KotzigDenseMatching.near_perfect.{max u v,u} k p ε p0 ep
-  refine ⟨γ,N₀,g0,gp,?_⟩
-  intro V K _ _ _ _ N large c E X left right src tgt clr low
-  let L : V ↪ Node V K := Function.Embedding.inl
-  have size : Fintype.card (Node V K) = N := by simp [Node,N]; omega
-  obtain ⟨M,sub,match',loss⟩ := main (V:=Node V K) (I:=V × V) (size ▸ large) E (ends c) (X.map L)
-    (fun i _ => by simp [ends]) (by
-      rintro (x|y|d)
-      · simpa [incident,size] using src x
-      · simpa [incident,size] using tgt y
-      · simpa [incident,size] using clr d) (thin E c k k1 left right) (by
-      intro v hv; obtain ⟨x,hx,rfl⟩ := mem_map.mp hv
-      simpa [L,incident,size] using low x hx)
-  have unique {e f : V × V} (he : e ∈ M) (hf : f ∈ M) {a : Node V K}
-      (ee : a ∈ ends c e) (ff : a ∈ ends c f) : e = f := by
-    by_contra ne
-    exact disjoint_left.mp (match' he hf ne) ee ff
-  have cov : Covers c M (M.image Prod.fst) (M.image Prod.snd) (M.image (fun e => c e.1 e.2)) := by
-    refine ⟨rfl,Subset.rfl,rfl,?_,?_,?_⟩
-    · intro e he f hf eq
-      exact unique he hf (a:=.inl e.1) (by simp) (by simpa using eq)
-    · intro e he f hf eq
-      exact unique he hf (a:=.inr (.inl e.2)) (by simp) (by simpa using eq)
-    · intro e he f hf eq
-      exact unique he hf (a:=.inr (.inr (c e.1 e.2))) (by simp) (by simpa using eq)
-  have eq : (X \ M.image Prod.fst).map L = X.map L \ M.biUnion (ends c) := by
-    ext v
-    rcases v with x|y|d
-    · simp [L,mem_map,mem_image,eq_comm]
-    · simp [L,mem_map]
-    · simp [L,mem_map]
-  rw [← eq,card_map,size] at loss
-  exact ⟨M,sub,cov,loss⟩
-
 end KotzigRainbowNibble
 end
 
-
--- Source module: KotzigRegularizedMatching
 section
-/- # From regularized pairs to the dependent-reservoir matching
 
-Specializes the nibble to the actual near-distance host. Only pairs of the
-full requested size need regularizing. Smaller requests are enlarged, and
-the resulting matching is restricted back to their original source set.
--/
 namespace KotzigRegularizedMatching
 open Finset KotzigRandomSwitcher KotzigCyclicPrescribed KotzigDistributive KotzigFinishingLaw
 
-/- A one-sided variant of the output needed from MPS 3.12. No lower
-degree bound on the target or colour classes is required. -/
 def Regularized {n : ℕ} (hn : 0 < n) (Z : Finset (Host n)) (D : Finset (Fin n))
     (p γ : ℝ) (q a : ℕ) : Prop :=
   let N := 2*Fintype.card (Host n)+Fintype.card (Fin n)
@@ -10525,66 +9325,11 @@ theorem local_bounds {n : ℕ} (hn : 0 < n) (U Z : Finset (Host n)) (dis : Disjo
       exact mem_image.mpr ⟨u,mem_filter.mpr ⟨mem_univ _,diff he,nd_symm hn _ _⟩,rfl⟩
     exact (card_le_card incl).trans (card_image_le.trans (nd_two hn y d).le)
 
-/- The full matching event for MPS 3.19 follows pointwise from regularization.
-All thresholds are uniform in both reservoirs and all choices of sources. -/
-theorem cyclic_middle (p ε : ℝ) (p0 : 0 < p) (ep : 0 < ε) :
-    ∃ (γ : ℝ) (N₀ : ℕ), 0 < γ ∧ γ < p ∧
-      ∀ {n : ℕ} (hn : 0 < n) (Z : Finset (Host n)) (D : Finset (Fin n)) (q a b : ℕ),
-        N₀ ≤ 5*n+2 → q ≤ Zᶜ.card → a+ε*(5*n+2) ≤ (b:ℝ) →
-        Regularized hn Z D p γ q a → middle hn Z D q b := by
-  classical
-  obtain ⟨γ,N₀,g0,gp,solve⟩ := KotzigRainbowNibble.near_perfect 2 (by decide) p ε p0 ep
-  refine ⟨γ,N₀,g0,gp,?_⟩
-  intro n hn Z D q a b large room loss good X dis small
-  have sub : X ⊆ Zᶜ := fun x hx => mem_compl.mpr (disjoint_left.mp dis hx)
-  obtain ⟨U,xU,clean,size⟩ := exists_subsuperset_card_eq sub small room
-  have sep : Disjoint U Z := disjoint_left.mpr (fun v uv => mem_compl.mp (clean uv))
-  obtain ⟨S,E,sU,near,rect,pal,src,tgt,clr,low⟩ := good U size sep
-  have loc := local_bounds hn U Z sep E rect
-  have N : 2*Fintype.card (Host n)+Fintype.card (Fin n) = 5*n+2 := by simp [Host]; omega
-  obtain ⟨M,mE,cov,short⟩ := solve (V:=Host n) (K:=Fin n) (N ▸ large) (nd n hn) E S
-    loc.1 loc.2 src tgt clr low
-  let M' := M.filter (fun e => e.1 ∈ X)
-  let S' := M'.image Prod.fst
-  let G := M'.image (fun e => nd n hn e.1 e.2)
-  have mM : M' ⊆ M := filter_subset _ _
-  have sx : S' ⊆ X := by
-    intro x hx
-    obtain ⟨e,he,rfl⟩ := mem_image.mp hx
-    exact (mem_filter.mp he).2
-  have unused : X \ S' ⊆ (U \ S) ∪ (S \ M.image Prod.fst) := by
-    intro x hx
-    obtain ⟨xin,miss⟩ := mem_sdiff.mp hx
-    by_cases xs : x ∈ S
-    · apply mem_union_right _ (mem_sdiff.mpr ⟨xs,?_⟩)
-      intro found
-      obtain ⟨e,he,eq⟩ := mem_image.mp found
-      exact miss (mem_image.mpr ⟨e,mem_filter.mpr ⟨he,eq ▸ xin⟩,eq⟩)
-    · exact mem_union_left _ (mem_sdiff.mpr ⟨xU xin,xs⟩)
-  have rest := (card_le_card unused).trans (card_union_le _ _)
-  have sc := card_sdiff_add_card_eq_card sU
-  have xc := card_sdiff_add_card_eq_card sx
-  have aL : ((U \ S).card:ℝ) ≤ a := by exact_mod_cast (show (U \ S).card ≤ a by omega)
-  have rr : ((X \ S').card:ℝ) ≤ (U \ S).card+(S \ M.image Prod.fst).card := by exact_mod_cast rest
-  rw [N] at short
-  push_cast at short
-  have missing : (X \ S').card ≤ b := by exact_mod_cast (show ((X \ S').card:ℝ) ≤ b by linarith)
-  refine ⟨S',G,M',sx,?_,by omega,?_⟩
-  · intro d hd
-    obtain ⟨e,he,rfl⟩ := mem_image.mp hd
-    exact pal e (mE (mM he))
-  · refine ⟨rfl,?_,rfl,cov.source_inj.mono mM,cov.target_inj.mono mM,cov.colour_inj.mono mM⟩
-    intro v hv
-    obtain ⟨e,he,rfl⟩ := mem_image.mp hv
-    exact (mem_product.mp (rect (mE (mM he)))).2
-
 end KotzigRegularizedMatching
 end
 
-
--- Source module: KotzigReservoirCounts
 section
-/- # Degree and colour counts as cyclic shifts -/
+
 namespace KotzigReservoirCounts
 open Finset KotzigLeaf KotzigRandomSwitcher KotzigCyclicPrescribed KotzigReservoir KotzigShiftEnergy KotzigCyclicRegularity
 
@@ -10647,8 +9392,6 @@ theorem right_count {n : ℕ} (hn : 0 < n) (U Z : Finset (Host n)) (w : Fin n �
     · simp [raw,X,ey]
   rw [eq,card_image_of_injective _ (fun a b e => congrArg Prod.fst e)]
 
-/- A colour has two signed offsets, with at most one edge from each
-source for each sign. -/
 theorem colour_upper {n : ℕ} (hn : 0 < n) (U : Finset (Host n)) (w : Host n → Bool)
     (D : Finset (Fin n)) (sep : Disjoint U (bitSet w)) (p : ℝ) (d : Fin n) :
     (((raw hn U (bitSet w) D).filter (fun e => d = nd n hn e.1 e.2)).card:ℝ) ≤
@@ -10680,16 +9423,12 @@ theorem colour_upper {n : ℕ} (hn : 0 < n) (U : Finset (Host n)) (w : Host n �
 end KotzigReservoirCounts
 end
 
-
--- Source module: KotzigRegularization
 section
-/- # Trimming exceptional degrees to obtain a regularized cyclic pair -/
+
 namespace KotzigRegularization
 open Finset KotzigHypergraphRound KotzigNibbleStep KotzigCyclicPrescribed KotzigDistributive
 open KotzigRegularizedMatching KotzigRainbowNibble KotzigRandomSwitcher
 
-/- Removing exceptional tagged vertices costs at most two edges per
-removed tag at each good source, by bounded codegree. -/
 theorem trim {n : ℕ} (hn : 0 < n) (U Z : Finset (Host n)) (D : Finset (Fin n))
     (E : Finset (Host n × Host n)) (rect : E ⊆ U ×ˢ Z) (sep : Disjoint U Z)
     (pal : ∀ e ∈ E, nd n hn e.1 e.2 ∈ D)
@@ -10752,10 +9491,8 @@ theorem trim {n : ℕ} (hn : 0 < n) (U Z : Finset (Host n)) (D : Finset (Fin n))
 end KotzigRegularization
 end
 
-
--- Source module: KotzigRegularizedPair
 section
-/- # Producing the regularized pair from cyclic shift regularity -/
+
 namespace KotzigRegularizedPair
 open Finset KotzigLeaf KotzigCyclicPrescribed KotzigDistributive KotzigRandomSwitcher KotzigReservoir
 open KotzigReservoirCounts KotzigShiftEnergy KotzigCyclicRegularity KotzigRegularizedMatching
@@ -10780,8 +9517,6 @@ private theorem preimage_small {A B : Type*} [Fintype A] [DecidableEq A] [Decida
     (univ.filter (fun x => f x ∈ S)).card ≤ S.card :=
   card_le_card_of_injOn f (fun _ hx => (mem_filter.mp hx).2) (fun _ _ _ _ eq => inj eq)
 
-/- Deterministic regularization simultaneously for all q-element source
-sets. Both regularity properties are marginal properties of the samples. -/
 theorem of_regular {n : ℕ} (hn : 0 < n) (w : Host n → Bool) (v : Fin n → Bool)
     (r μ κ τ p γ : ℝ) (r0 : 0 ≤ r) (r1 : r ≤ 1) (μ0 : 0 ≤ μ) (μ1 : μ ≤ 1)
     (κ0 : 0 ≤ κ) (τ0 : 0 < τ) (q h : ℕ)
@@ -10876,14 +9611,8 @@ theorem of_regular {n : ℕ} (hn : 0 < n) (w : Host n → Bool) (v : Fin n → B
 end KotzigRegularizedPair
 end
 
-
--- Source module: KotzigMiddleReservoir
 section
-/- # Nearly perfect cyclic matchings for dependent vertex and colour samples
 
-This module specializes the regularization and nibble estimates to matching
-up to floor(r n) arbitrary sources. Reservoirs have densities r/2 and r.
--/
 namespace KotzigMiddleReservoir
 open Finset Filter KotzigReservoir KotzigCyclicPrescribed KotzigShiftEnergy KotzigReservoirCounts
 open KotzigCyclicRegularity KotzigRegularizedPair KotzigRegularizedMatching KotzigFinishingLaw
@@ -10905,250 +9634,21 @@ theorem size_of_regular {n : ℕ} (w : Host n → Bool) (p κ τ : ℝ)
   rw [shift] at val'
   simpa [bitSet,sum,Host] using val'
 
-private theorem big (a y : ℝ) (a0 : 0 < a) : ∀ᶠ n : ℕ in atTop, y ≤ a*n := by
-  obtain ⟨N,hN⟩ := exists_nat_gt (y/a)
-  filter_upwards [eventually_ge_atTop N] with n hn
-  exact (div_le_iff₀' a0).mp (hN.le.trans (Nat.cast_le.mpr hn))
-
-/- At any fixed positive densities r/2 and r with r<1 and any positive
-deficit β, shift regularity alone guarantees the full middle matching event. -/
-theorem from_regular (r β : ℝ) (r0 : 0 < r) (r1 : r < 1) (β0 : 0 < β) :
-    ∃ κ : ℝ, 0 < κ ∧ κ ≤ 1 ∧ ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n,
-      ∀ (w : Host n → Bool) (v : Fin n → Bool),
-      Regular id (r/2) κ w → Regular (offset hn) r κ v →
-      middle hn (bitSet w) (bitSet v) ⌊r*n⌋₊ ⌊β*n⌋₊ := by
-  let p := r^2/5
-  let ε := β/20
-  have p0 : 0 < p := by dsimp [p]; positivity
-  have ε0 : 0 < ε := by dsimp [ε]; positivity
-  obtain ⟨γ,N₀,γ0,γp,solve⟩ := cyclic_middle p ε p0 ε0
-  let η := min (1/8:ℝ) (min (γ/20) (min (β/10) ((1-r)/2)))
-  have η0 : 0 < η := lt_min (by norm_num) (lt_min (by positivity) (lt_min (by positivity) (by linarith)))
-  have η1 : η ≤ 1/8 := min_le_left ..
-  have ηγ : η ≤ γ/20 := (min_le_right ..).trans (min_le_left ..)
-  have ηβ : η ≤ β/10 := (min_le_right ..).trans ((min_le_right ..).trans (min_le_left ..))
-  have ηr : η ≤ (1-r)/2 := (min_le_right ..).trans ((min_le_right ..).trans (min_le_right ..))
-  let κ := η^3/54
-  have κ0 : 0 < κ := by dsimp [κ]; positivity
-  refine ⟨κ,κ0,?_,?_⟩
-  · have := pow_le_one₀ η0.le (show η ≤ 1 by linarith) (n:=3); dsimp [κ]; linarith
-  filter_upwards [eventually_ge_atTop (max 1 N₀),big η 10 η0,big (η^3) 18 (pow_pos η0 _)] with n nN room cubic
-  intro hn w v vr cr
-  let q := ⌊r*n⌋₊
-  let h := ⌈η*n⌉₊
-  let τ := η*n
-  have nr : (1:ℝ) ≤ n := by exact_mod_cast hn
-  have τ0 : 0 < τ := by dsimp [τ]; positivity
-  have qU : (q:ℝ) ≤ r*n := Nat.floor_le (by positivity)
-  have hL : τ ≤ h := Nat.le_ceil _
-  have hU : (h:ℝ) ≤ τ+1 := (Nat.ceil_lt_add_one τ0.le).le
-  have T : τ ≤ (n:ℝ)/8 := by dsimp [τ]; linarith [mul_le_mul_of_nonneg_right η1 (Nat.cast_nonneg n)]
-  have hsmall : h < 2*n+1 := by exact_mod_cast (show (h:ℝ) < 2*(n:ℝ)+1 by linarith)
-  have bound : ((2*n+1:ℕ):ℝ)*((2*n+1:ℕ)+κ*((2*n+1:ℕ):ℝ)^2) ≤ h*τ^2 := by
-    push_cast
-    have host : 2*(n:ℝ)+1 ≤ 3*n := by linarith
-    have lhs : (2*(n:ℝ)+1)*((2*n+1)+κ*(2*n+1)^2) ≤ (3*n)*((3*n)+κ*(3*n)^2) := by gcongr
-    have c := mul_le_mul_of_nonneg_right cubic (sq_nonneg (n:ℝ))
-    have rh := mul_le_mul_of_nonneg_right hL (sq_nonneg τ)
-    dsimp [κ,τ] at *
-    nlinarith only [lhs,c,rh]
-  have wsize := size_of_regular w (r/2) κ τ (by positivity) (by linarith) κ0.le τ0 vr h bound hsmall
-  have zlo := (abs_lt.mp wsize).1
-  have zhi := (abs_lt.mp wsize).2
-  have τγ : 20*τ ≤ γ*n := by dsimp [τ]; linarith [mul_le_mul_of_nonneg_right ηγ (Nat.cast_nonneg n)]
-  have τβ : 10*τ ≤ β*n := by dsimp [τ]; linarith [mul_le_mul_of_nonneg_right ηβ (Nat.cast_nonneg n)]
-  have τr : 2*τ ≤ (1-r)*n := by dsimp [τ]; linarith [mul_le_mul_of_nonneg_right ηr (Nat.cast_nonneg n)]
-  have R : r^2 ≤ 1 := pow_le_one₀ r0.le r1.le
-  have extra := mul_le_mul_of_nonneg_right r1.le τ0.le
-  have lower' := mul_le_mul_of_nonneg_left zlo.le r0.le
-  have upper' := mul_le_mul_of_nonneg_left zhi.le r0.le
-  have q' := mul_le_mul_of_nonneg_left qU r0.le
-  change 10 ≤ τ at room
-  have up := Nat.le_ceil ((p+γ)*(5*n+2))
-  have down := Nat.floor_le (show 0 ≤ (p-γ)*(5*(n:ℝ)+2) by have := sub_nonneg.mpr γp.le; positivity)
-  have pair := of_regular hn w v r (r/2) κ τ p γ r0.le r1.le (by positivity) (by linarith) κ0.le τ0 q h cr vr bound (by
-    apply le_trans _ up; dsimp [p]; nlinarith only [upper',extra,τγ,R,room,γ0.le]) (by
-    apply le_trans _ up; dsimp [p]; nlinarith only [q',τγ,room,γ0.le,sq_nonneg r]) (by
-    apply le_trans _ up; dsimp [p]; nlinarith only [q',τγ,room,γ0.le,sq_nonneg r]) (by
-    dsimp [p] at down
-    dsimp [p]
-    nlinarith only [down,lower',extra,τγ,R,hU,room,γ0.le,sq_nonneg r])
-  apply solve hn (bitSet w) (bitSet v) q h _ (by omega) _ _ pair
-  · have total := card_compl (bitSet w)
-    simp [Host] at total
-    have can : (q:ℝ)+(bitSet w).card ≤ 2*n+1 := by linarith [qU,zhi,τr,r1.le,room]
-    have nat : q+(bitSet w).card ≤ 2*n+1 := by exact_mod_cast can
-    omega
-  · have f := Nat.lt_floor_add_one (β*n)
-    dsimp [ε]
-    nlinarith only [f,hU,τβ,nr,room,mul_le_mul_of_nonneg_left nr β0.le]
-
 open KotzigCoupling
-
-/- MPS 3.19 for fixed interior densities on the cyclic host. For any joint
-law with Bernoulli vertex and colour marginals the failure probability is
-exponentially small. Requests can depend on both reservoirs. -/
-theorem failure (r β : ℝ) (r0 : 0 < r) (r1 : r < 1) (β0 : 0 < β) :
-    ∃ κ : ℝ, 0 < κ ∧ κ ≤ 1 ∧ ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n,
-      ∀ {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ), (∀ ω, 0 ≤ ρ ω) →
-      ∀ (Z : Ω → Host n → Bool) (D : Ω → Fin n → Bool),
-      HasLaw ρ Z (fun _ => r/2) → HasLaw ρ D (fun _ => r) →
-      prob ρ (fun ω => ¬middle hn (bitSet (Z ω)) (bitSet (D ω)) ⌊r*n⌋₊ ⌊β*n⌋₊) ≤
-        (2*n+1:ℕ)*(4*Real.exp (κ/96-κ^2*(2*n+1:ℕ)/576)) := by
-  obtain ⟨κ,k0,k1,valid⟩ := from_regular r β r0 r1 β0
-  refine ⟨κ,k0,k1,?_⟩
-  filter_upwards [valid] with n good
-  intro hn Ω _ ρ nn Z D zlaw dlaw
-  classical
-  let E (w : Host n → Bool) := ¬Regular id (r/2) κ w
-  let F (v : Fin n → Bool) := ¬Regular (offset hn) r κ v
-  have vz := vertex_failure (n:=n) (r/2) κ (by positivity) (by linarith) k0 k1
-  have vd := colour_failure hn r κ r0.le r1.le k0 k1
-  have ez : prob ρ (fun ω => E (Z ω)) ≤ _ := (zlaw E).trans_le vz
-  have ed : prob ρ (fun ω => F (D ω)) ≤ _ := (dlaw F).trans_le vd
-  have add : prob ρ (fun ω => ¬middle hn (bitSet (Z ω)) (bitSet (D ω)) ⌊r*n⌋₊ ⌊β*n⌋₊) ≤
-      prob ρ (fun ω => E (Z ω)) + prob ρ (fun ω => F (D ω)) := by
-    unfold prob
-    rw [← sum_add_distrib]
-    apply sum_le_sum
-    intro ω _
-    by_cases e : E (Z ω) <;> by_cases f : F (D ω)
-    all_goals try (split_ifs <;> linarith [nn ω])
-    have ok := good hn (Z ω) (D ω) (not_not.mp e) (not_not.mp f)
-    simp [e,f,ok]
-  linarith
-
-open Topology in
-/- The exceptional probability is o(1/n), uniformly over joint laws. -/
-theorem middle_o_inv (r β ε : ℝ) (r0 : 0 < r) (r1 : r < 1) (β0 : 0 < β) (ep : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ),
-      (∀ ω, 0 ≤ ρ ω) → ∀ (Z : Ω → Host n → Bool) (D : Ω → Fin n → Bool),
-      HasLaw ρ Z (fun _ => r/2) → HasLaw ρ D (fun _ => r) →
-      (n:ℝ)*prob ρ (fun ω => ¬middle hn (bitSet (Z ω)) (bitSet (D ω)) ⌊r*n⌋₊ ⌊β*n⌋₊) < ε := by
-  obtain ⟨κ,k0,_,bound⟩ := failure r β r0 r1 β0
-  let c := 2*Real.exp (κ/96-κ^2/576)
-  have decay := (KotzigDegrees.degrees_rate k0 (show 0 < κ/36 by positivity)).const_mul c
-  simp only [mul_zero] at decay
-  filter_upwards [bound,decay.eventually_lt_const ep] with n estimate small
-  intro hn Ω _ ρ nn Z D zl dl
-  apply lt_of_le_of_lt (mul_le_mul_of_nonneg_left (estimate hn ρ nn Z D zl dl) (Nat.cast_nonneg _))
-  convert small using 1
-  dsimp only [c]
-  push_cast
-  rw [show κ/96-κ^2*(2*(n:ℝ)+1)/576 = (κ/96-κ^2/576)+(-(κ*(κ/36)*n)/8) by ring,Real.exp_add]
-  ring
 
 end KotzigMiddleReservoir
 end
 
-
--- Source module: KotzigFinishingEstimate
 section
-/- # The cyclic three-reservoir finishing estimate
 
-All three matching stages are proved. The fields are the already partitioned
-reservoirs, described by their marginal laws and pointwise disjointness.
-No independence is required between stages.
--/
 namespace KotzigFinishingEstimate
 open Finset Filter Topology KotzigReservoir KotzigCoupling KotzigRandomSwitcher KotzigCyclicPrescribed KotzigFinishingLaw
-
-private theorem palette_cylinders {A Ω : Type*} [Fintype A] [DecidableEq A] [Fintype Ω] (ρ : Ω → ℝ)
-    (D : Ω → A → Bool) (r : ℝ) (law : HasLaw ρ D (fun _ => r)) :
-    Cylinders univ ρ (fun ω => bitSet (D ω)) r := by
-  classical
-  intro s
-  have eq := law (fun z => s ⊆ bitSet z)
-  have right : mass (fun _ => r) (fun z : A → Bool => s ⊆ bitSet z) = r^s.card := by
-    apply Eq.trans _ (bit_cylinders (A:=A) r s)
-    unfold mass; apply sum_congr rfl
-    intro z _; by_cases e : s ⊆ bitSet z <;> simp [e,weight,bitMass]
-  apply Eq.trans _ (eq.trans right)
-  unfold prob; apply sum_congr rfl
-  intro ω _; by_cases e : s ⊆ bitSet (D ω) <;> simp [e]
-
-private theorem inverse_square {p α β ε : ℝ} (p0 : 0 < p) (α0 : 0 < α) (β0 : 0 < β) (ep : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ a b : ℕ, α*n ≤ a → β*n ≤ b →
-      (n:ℝ)*((64*((2*n+1:ℕ):ℝ)^3)^2/((b:ℝ)*(p/2)^2*a)^4) < ε := by
-  let c := β*(p/2)^2*α
-  have c0 : 0 < c := by dsimp [c]; positivity
-  obtain ⟨N,large⟩ := exists_nat_gt (1728^2/(ε*c^4))
-  filter_upwards [eventually_ge_atTop (max 1 N)] with n hn
-  intro a b ha hb
-  have n1 : (1:ℝ) ≤ n := by exact_mod_cast (le_max_left 1 N).trans hn
-  have nr : 0 < (n:ℝ) := by linarith
-  have lhs : (64*((2*n+1:ℕ):ℝ)^3)^2 ≤ (1728*(n:ℝ)^3)^2 := by
-    push_cast
-    have := pow_le_pow_left₀ (show 0 ≤ 2*(n:ℝ)+1 by positivity) (show 2*(n:ℝ)+1 ≤ 3*n by linarith) 3
-    apply pow_le_pow_left₀ (by positivity) _ 2
-    linarith
-  have coef : c*(n:ℝ)^2 ≤ (b:ℝ)*(p/2)^2*a := by
-    calc _ = ((β*n)*(p/2)^2)*(α*n) := by dsimp [c]; ring
-         _ ≤ _ := mul_le_mul (mul_le_mul_of_nonneg_right hb (sq_nonneg _)) ha (by positivity) (by positivity)
-  have pos : 0 < (b:ℝ)*(p/2)^2*a := (show 0 < c*(n:ℝ)^2 by positivity).trans_le coef
-  have const : 1728^2 < ε*c^4*n :=
-    (div_lt_iff₀' (show 0 < ε*c^4 by positivity)).mp (large.trans_le (Nat.cast_le.mpr ((le_max_right 1 N).trans hn)))
-  rw [← mul_div_assoc,div_lt_iff₀ (pow_pos pos _)]
-  calc
-    _ ≤ n*(1728*(n:ℝ)^3)^2 := mul_le_mul_of_nonneg_left lhs nr.le
-    _ = 1728^2*(n:ℝ)^7 := by ring
-    _ < (ε*c^4*n)*n^7 := mul_lt_mul_of_pos_right const (pow_pos nr _)
-    _ = ε*(c*(n:ℝ)^2)^4 := by ring
-    _ ≤ _ := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) coef 4) ep.le
-
-/- For every jointly drawn collection with the stated marginal laws, the
-matching failure is o(1/n). This is the cyclic partitioned form of MPS 4.5.
-The capacity and slack are integral and may vary with n. -/
-theorem finishing_o_inv (p r η μ α β t ε : ℝ) (p0 : 0 < p) (p1 : p ≤ 1)
-    (r0 : 0 < r) (r1 : r < 1) (η0 : 0 < η) (η1 : η ≤ 1) (μ0 : 0 < μ) (μ1 : μ ≤ 1)
-    (α0 : 0 < α) (β0 : 0 < β) (t0 : 0 < t) (t1 : t ≤ 1) (ep : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ), (∀ ω, 0 ≤ ρ ω) →
-      ∀ (w₁ w₂ : Ω → Host n → Bool) (d : Ω → Fin n → Bool) (w₀ : Ω → Fin n ⊕ Host n → Bool),
-      HasLaw ρ w₁ (fun _ => p) → HasLaw ρ w₂ (fun _ => r/2) → HasLaw ρ d (fun _ => r) → HasLaw ρ w₀ (rates η μ) →
-      (∀ ω, Disjoint (bitSet (w₁ ω)) (bitSet (w₂ ω))) →
-      (∀ ω, Disjoint (bitSet (w₁ ω) ∪ bitSet (w₂ ω)) (bitSet (fun u => w₀ ω (.inr u)))) →
-      (∀ ω, Disjoint (bitSet (d ω)) (rainbowPool (w₀ ω))) →
-      ∀ a cap slack : ℕ, α*n ≤ a → a ≤ ⌊r*n⌋₊+1 → 32*(cap:ℝ) ≤ p*a →
-        3*(⌊β*n⌋₊:ℝ) ≤ η*μ*n → (r+η+4*t)*n+(⌊β*n⌋₊:ℝ) ≤ (⌊r*n⌋₊:ℝ)+slack →
-        (n:ℝ)*prob ρ (fun ω => ¬completes hn
-          (bitSet (w₁ ω) ∪ bitSet (w₂ ω) ∪ bitSet (fun u => w₀ ω (.inr u)))
-          (bitSet (d ω) ∪ rainbowPool (w₀ ω)) ⌊r*n⌋₊ cap ⌊β*n⌋₊ slack) < ε := by
-  have quarter : 0 < ε/4 := by positivity
-  let q := Real.exp (-t^2)
-  have q1 : q < 1 := Real.exp_lt_one_iff.mpr (by have := sq_pos_of_pos t0; linarith)
-  have geo := (tendsto_pow_const_mul_const_pow_of_lt_one 1 (Real.exp_pos (-t^2)).le q1).const_mul (2:ℝ)
-  simp only [mul_zero] at geo
-  obtain ⟨N,grow⟩ := exists_nat_gt (2/β)
-  filter_upwards [KotzigMiddleReservoir.middle_o_inv r β (ε/4) r0 r1 β0 quarter,
-    inverse_square p0 α0 (show 0 < β/2 by positivity) quarter,
-    (KotzigDegrees.degrees_rate η0 μ0).eventually_lt_const quarter,geo.eventually_lt_const quarter,
-    eventually_ge_atTop N] with n middle small degree expSmall big
-  intro hn Ω _ ρ nn w₁ w₂ d w₀ law₁ law₂ lawD law₀ dt dt₀ dc a cap slack aL aU size deg room
-  have two : 2 < β*n := (div_lt_iff₀' β0).mp (grow.trans_le (Nat.cast_le.mpr big))
-  have floor := Nat.lt_floor_add_one (β*n)
-  have bL : β/2*n ≤ (⌊β*n⌋₊:ℝ) := by linarith
-  have b0 : 0 < ⌊β*n⌋₊ := Nat.floor_pos.mpr (by linarith)
-  have a0 : 0 < a := by exact_mod_cast ((show (0:ℝ) < α*n by positivity).trans_le aL)
-  have bound := cyclic_finishing_bound hn ρ nn w₁ w₀ (fun ω => bitSet (w₂ ω)) (fun ω => bitSet (d ω))
-    p r η μ t p0 p1 r0.le r1.le η0.le μ0.le η1 μ1 t0.le t1 law₁ law₀ (palette_cylinders ρ d r lawD)
-    ⌊r*n⌋₊ cap a ⌊β*n⌋₊ slack a0 b0 aU size deg room dt dt₀ dc
-  have mini := middle hn ρ nn w₂ d law₂ lawD
-  have sq := small a ⌊β*n⌋₊ aL bL
-  have expEq : Real.exp (-t^2*n) = q^n := by
-    rw [mul_comm,Real.exp_nat_mul]
-  have end' := mul_le_mul_of_nonneg_left bound (show 0 ≤ (n:ℝ) by positivity)
-  rw [expEq] at end'
-  push_cast at end' sq
-  simp only [pow_one] at expSmall
-  linarith
 
 end KotzigFinishingEstimate
 end
 
-
--- Source module: KotzigThinning
 section
-/- # Splitting a marginal reservoir on an enlarged probability space -/
+
 namespace KotzigThinning
 open Finset KotzigCoupling KotzigFinishingLaw
 variable {Ω A : Type*} [Fintype Ω] [Fintype A] [DecidableEq A]
@@ -11212,8 +9712,6 @@ private theorem law_fibre (q p : A → ℝ) (keep : Bool) (w : A → Bool) :
   intro i _
   cases keep <;> cases e : w i <;> simp [F,side,e] <;> ring
 
-/- Intersecting a reservoir with the independently chosen mask or with
-its complement preserves the exact product law at the new density. -/
 theorem thin_law (ρ : Ω → ℝ) (X : Ω → A → Bool) (q p : A → ℝ) (h : HasLaw ρ X q) (keep : Bool) :
     HasLaw (extend ρ p) (fun w => masked keep (X w.1) w.2) (fun i => q i*(if keep then p i else 1-p i)) := by
   classical
@@ -11251,124 +9749,16 @@ theorem thin_law (ρ : Ω → ℝ) (X : Ω → A → Bool) (q p : A → ℝ) (h 
 end KotzigThinning
 end
 
-
--- Source module: KotzigFinishingReservoir
 section
-/- # Finishing with the original, unpartitioned cyclic reservoirs
 
-The large target reservoir is split into two disjoint product-marginal
-reservoirs, and the small colour reservoir is thinned independently on an
-enlarged space. The matchings descend to the original sample.
--/
 namespace KotzigFinishingReservoir
 open Finset Filter KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigCyclicPrescribed KotzigThinning
-
-private theorem masked_sub {A : Type*} [Fintype A] [DecidableEq A] (b : Bool) (x y : A → Bool) :
-    bitSet (masked b x y) ⊆ bitSet x := by
-  intro i hi
-  exact mem_filter.mpr ⟨mem_univ _,(Bool.and_eq_true_iff.mp (mem_filter.mp hi).2).1⟩
-
-/- A finite-capacity form of MPS 4.5 on the near-distance host, with
-failure o(1/n) at fixed densities. Of the four original reservoirs, only
-the small vertex and small colour reservoirs must be mutually independent.
-All numerical guards concern capacities and the fixed hierarchy of rates. -/
-theorem finishing_o_inv (P r g μ η α β t ε : ℝ)
-    (p1 : P ≤ 1) (r0 : 0 < r) (r1 : r < 1) (roomP : r/2 < P)
-    (η0 : 0 < η) (ηg : η ≤ g) (g1 : g ≤ 1) (μ0 : 0 < μ) (μ1 : μ ≤ 1)
-    (α0 : 0 < α) (β0 : 0 < β) (t0 : 0 < t) (t1 : t ≤ 1) (ep : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ),
-      (∀ ω, 0 ≤ ρ ω) → ∀ (V : Ω → Host n → Bool) (D : Ω → Fin n → Bool)
-        (W : Ω → Fin n ⊕ Host n → Bool),
-      HasLaw ρ V (fun _ => P) → HasLaw ρ D (fun _ => r) → HasLaw ρ W (rates g μ) →
-      (∀ ω, Disjoint (bitSet (V ω)) (bitSet (fun u => W ω (.inr u)))) →
-      (∀ ω, Disjoint (bitSet (D ω)) (rainbowPool (W ω))) →
-      ∀ a cap slack : ℕ, α*n ≤ a → a ≤ ⌊r*n⌋₊+1 → 32*(cap:ℝ) ≤ (P-r/2)*a →
-        3*(⌊β*n⌋₊:ℝ) ≤ η*μ*n → (r+η+4*t)*n+(⌊β*n⌋₊:ℝ) ≤ (⌊r*n⌋₊:ℝ)+slack →
-        (n:ℝ)*prob ρ (fun ω => ¬completes hn
-          (bitSet (V ω) ∪ bitSet (fun u => W ω (.inr u))) (bitSet (D ω) ∪ rainbowPool (W ω))
-          ⌊r*n⌋₊ cap ⌊β*n⌋₊ slack) < ε := by
-  classical
-  have P0 : 0 < P := by linarith
-  have g0 : 0 < g := η0.trans_le ηg
-  let x := (r/2)/P
-  let y := η/g
-  have x0 : 0 ≤ x := by dsimp [x]; positivity
-  have x1 : x ≤ 1 := (div_le_iff₀ P0).mpr (by linarith)
-  have y0 : 0 ≤ y := by dsimp [y]; positivity
-  have y1 : y ≤ 1 := (div_le_iff₀ g0).mpr (by linarith)
-  have px : P*x = r/2 := by dsimp [x]; field_simp
-  have gy : g*y = η := by dsimp [y]; field_simp
-  have estimate := KotzigFinishingEstimate.finishing_o_inv (P-r/2) r η μ α β t ε (by linarith)
-    (by linarith) r0 r1 η0 (ηg.trans g1) μ0 μ1 α0 β0 t0 t1 ep
-  filter_upwards [estimate] with n ready
-  intro hn Ω _ ρ nn V D W vl dl wl Vdis Ddis a cap slack aL aU small deg budget
-  let A := Host n
-  let B := Fin n ⊕ A
-  let Ω₁ := Ω × (A → Bool)
-  let p₁ (_ : A) := x
-  let p₂ : B → ℝ := rates y 1
-  let ρ₁ := extend ρ p₁
-  let ρ₂ := extend ρ₁ p₂
-  let v₁ (w : Ω₁) := masked false (V w.1) w.2
-  let v₂ (w : Ω₁) := masked true (V w.1) w.2
-  have l₁ : HasLaw ρ₁ v₁ (fun _ => P-r/2) := by
-    simpa [v₁,ρ₁,p₁,mul_sub,px] using thin_law ρ V (fun _ => P) p₁ vl false
-  have l₂ : HasLaw ρ₁ v₂ (fun _ => r/2) := by
-    simpa [v₂,ρ₁,p₁,px] using thin_law ρ V (fun _ => P) p₁ vl true
-  let w₀ (w : Ω₁ × (B → Bool)) := masked true (W w.1.1) w.2
-  have l₀ : HasLaw ρ₂ w₀ (rates η μ) := by
-    have l := thin_law ρ₁ (fun w : Ω₁ => W w.1) (rates g μ) p₂ (lift_law ρ p₁ W _ wl) true
-    have eq : (fun i : B => rates g μ i * (if true then p₂ i else 1-p₂ i)) = rates η μ := by
-      funext i; cases i <;> simp [p₂,rates,gy]
-    rw [eq] at l
-    exact l
-  have nn₁ (w : Ω₁) : 0 ≤ ρ₁ w := mul_nonneg (nn _) (weight_nonneg p₁ (fun _ => x0) (fun _ => x1) _)
-  have nn₂ (w : Ω₁ × (B → Bool)) : 0 ≤ ρ₂ w := mul_nonneg (nn₁ _)
-    (weight_nonneg p₂ (fun i => by cases i <;> first | exact y0 | exact zero_le_one)
-      (fun i => by cases i <;> first | exact y1 | exact le_rfl) _)
-  have vs (w : Ω₁) : bitSet (v₁ w) ∪ bitSet (v₂ w) ⊆ bitSet (V w.1) :=
-    union_subset (masked_sub false _ _) (masked_sub true _ _)
-  have ws (w : Ω₁ × (B → Bool)) : bitSet (fun u : A => w₀ w (.inr u)) ⊆ bitSet (fun u => W w.1.1 (.inr u)) :=
-    fun u hu => mem_filter.mpr ⟨mem_univ _,(Bool.and_eq_true_iff.mp (mem_filter.mp hu).2).1⟩
-  have cs (w : Ω₁ × (B → Bool)) : rainbowPool (w₀ w) ⊆ rainbowPool (W w.1.1) :=
-    fun d hd => mem_filter.mpr ⟨mem_univ _,(Bool.and_eq_true_iff.mp (mem_filter.mp hd).2).1⟩
-  have dis (w : Ω₁ × (B → Bool)) : Disjoint (bitSet (v₁ w.1)) (bitSet (v₂ w.1)) := by
-    apply disjoint_left.mpr
-    intro i hi hj
-    have h := (Bool.and_eq_true_iff.mp (mem_filter.mp hi).2).2
-    have q := (Bool.and_eq_true_iff.mp (mem_filter.mp hj).2).2
-    cases e : w.1.2 i <;> simp [e] at h q
-  have smallWorld := ready hn ρ₂ nn₂ (fun w => v₁ w.1) (fun w => v₂ w.1) (fun w => D w.1.1) w₀
-    (lift_law ρ₁ p₂ v₁ _ l₁) (lift_law ρ₁ p₂ v₂ _ l₂)
-    (lift_law ρ₁ p₂ _ _ (lift_law ρ p₁ D _ dl)) l₀ dis
-    (fun w => (Vdis _).mono (vs _) (ws w)) (fun w => (Ddis _).mono_right (cs w))
-    a cap slack aL aU small deg budget
-  let Fail (ω : Ω) := ¬completes hn (bitSet (V ω) ∪ bitSet (fun u => W ω (.inr u)))
-    (bitSet (D ω) ∪ rainbowPool (W ω)) ⌊r*n⌋₊ cap ⌊β*n⌋₊ slack
-  have transfer : prob ρ Fail = prob ρ₂ (fun w => Fail w.1.1) :=
-    ((marginal ρ₁ p₂ (fun w => Fail w.1)).trans (marginal ρ p₁ Fail)).symm
-  change n*prob ρ Fail < ε
-  rw [transfer]
-  apply lt_of_le_of_lt (mul_le_mul_of_nonneg_left (prob_mono ρ₂ nn₂ ?_) (Nat.cast_nonneg _)) smallWorld
-  intro w fail ok
-  apply fail
-  intro U C clean reserve surplus sz
-  have targets := union_subset_union (vs w.1) (ws w)
-  obtain ⟨M,G,sub,cov⟩ := ok U C (clean.mono_right targets)
-    ((union_subset_union (Subset.rfl (s:=bitSet (D w.1.1))) (cs w)).trans reserve) surplus sz
-  exact ⟨M,G,sub,{cov with targets := cov.targets.trans targets}⟩
 
 end KotzigFinishingReservoir
 end
 
-
--- Source module: KotzigAlmostCoverWhp
 section
-/- # Rainbow matching with a surplus of available colours in the cyclic host
 
-Fixed-density cyclic form of Montgomery–Pokrovskiy–Sudakov Lemma 4.5.
-The result is uniform over all requests made after observing the reservoirs.
--/
 namespace KotzigAlmostCoverWhp
 open Finset Filter KotzigCoupling KotzigReservoir KotzigRandomSwitcher KotzigDistributive KotzigFinishingLaw KotzigCyclicPrescribed
 
@@ -11377,189 +9767,20 @@ def Matchable {n : ℕ} (hn : 0 < n) (V : Finset (Host n)) (D : Finset (Fin n)) 
     (U.card:ℝ) ≤ (r+extra)*n → (U.card:ℝ)+σ*n ≤ C.card →
       ∃ M G, G ⊆ C ∧ Covers (nd n hn) M U V G
 
-private theorem grow (s : ℝ) (s0 : 0 < s) : ∀ᶠ n : ℕ in atTop, 8 ≤ s*n := by
-  obtain ⟨N,h⟩ := exists_nat_gt (8/s)
-  filter_upwards [eventually_ge_atTop N] with n hn
-  exact (div_le_iff₀' s0).mp (h.le.trans (Nat.cast_le.mpr hn))
-
-/- For large-target density P, large-palette density r and positive
-small-reservoir densities g and μ, choose extra = (P-r/2)r/256. Any positive
-colour surplus σn suffices to match up to (r+extra)n sources. Failure is
-o(1/n) under every joint law satisfying only the stated marginal,
-disjointness, and small-reservoir independence assumptions. -/
-theorem cyclic_almost_cover (P r g μ σ ε : ℝ) (p1 : P ≤ 1) (r0 : 0 < r) (r1 : r < 1)
-    (room : r/2 < P) (g0 : 0 < g) (g1 : g ≤ 1) (μ0 : 0 < μ) (μ1 : μ ≤ 1) (σ0 : 0 < σ) (ep : 0 < ε) :
-    let extra := (P-r/2)*r/256
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ), (∀ ω, 0 ≤ ρ ω) →
-      ∀ (V : Ω → Host n → Bool) (D : Ω → Fin n → Bool) (W : Ω → Fin n ⊕ Host n → Bool),
-      HasLaw ρ V (fun _ => P) → HasLaw ρ D (fun _ => r) → HasLaw ρ W (rates g μ) →
-      (∀ ω, Disjoint (bitSet (V ω)) (bitSet (fun u => W ω (.inr u)))) →
-      (∀ ω, Disjoint (bitSet (D ω)) (rainbowPool (W ω))) →
-      (n:ℝ)*prob ρ (fun ω => ¬Matchable hn (bitSet (V ω) ∪ bitSet (fun u => W ω (.inr u)))
-        (bitSet (D ω) ∪ rainbowPool (W ω)) r extra σ) < ε := by
-  intro extra
-  have extra0 : 0 < extra := by dsimp [extra]; exact div_pos (mul_pos (sub_pos.mpr room) r0) (by norm_num)
-  let η := min (g/2) (σ/4)
-  let β := min (η*μ/6) (min (extra/4) (σ/8))
-  let t := min (1/2:ℝ) (σ/16)
-  have η0 : 0 < η := lt_min (by positivity) (by positivity)
-  have β0 : 0 < β := lt_min (by positivity) (lt_min (by positivity) (by positivity))
-  have t0 : 0 < t := lt_min (by norm_num) (by positivity)
-  have ηg : η ≤ g/2 := min_le_left ..
-  have ησ : η ≤ σ/4 := min_le_right ..
-  have βη : β ≤ η*μ/6 := min_le_left ..
-  have βextra : β ≤ extra/4 := (min_le_right ..).trans (min_le_left ..)
-  have βσ : β ≤ σ/8 := (min_le_right ..).trans (min_le_right ..)
-  have tσ : t ≤ σ/16 := min_le_right ..
-  have t1 : t ≤ 1 := (min_le_left ..).trans (by norm_num : (1/2:ℝ) ≤ 1)
-  have theorem' := KotzigFinishingReservoir.finishing_o_inv P r g μ η (r/2) β t ε p1 r0 r1 room
-    η0 (by linarith) g1 μ0 μ1 (by positivity) β0 t0 t1 ep
-  filter_upwards [theorem',grow extra extra0,grow σ σ0] with n done extran σn
-  intro hn Ω _ ρ nn V D W vlaw dlaw wlaw vd dd
-  let a := ⌈(r/2)*n⌉₊
-  let cap := ⌈2*extra*n⌉₊
-  let slack := ⌊σ*n⌋₊
-  let q := ⌊r*n⌋₊
-  let b := ⌊β*n⌋₊
-  have nr : 0 ≤ (n:ℝ) := Nat.cast_nonneg _
-  have aL : r/2*n ≤ a := Nat.le_ceil _
-  have aU : (a:ℝ) ≤ r/2*n+1 := (Nat.ceil_lt_add_one (by positivity)).le
-  have qL : r*n < (q:ℝ)+1 := Nat.lt_floor_add_one _
-  have enough : a ≤ q+1 := Nat.ceil_le.mpr (by push_cast; linarith [mul_nonneg r0.le nr])
-  have bU : (b:ℝ) ≤ β*n := Nat.floor_le (by positivity)
-  have cL : 2*extra*n ≤ cap := Nat.le_ceil _
-  have cU : (cap:ℝ) ≤ 2*extra*n+1 := (Nat.ceil_lt_add_one (by positivity)).le
-  have sL : σ*n < (slack:ℝ)+1 := Nat.lt_floor_add_one _
-  have sU : (slack:ℝ) ≤ σ*n := Nat.floor_le (by positivity)
-  have size : 32*(cap:ℝ) ≤ (P-r/2)*a := by
-    have lower := mul_le_mul_of_nonneg_left aL (sub_nonneg.mpr room.le)
-    have eq : (P-r/2)*(r/2*n) = 128*extra*n := by dsimp [extra]; ring
-    linarith
-  have deg : 3*(b:ℝ) ≤ η*μ*n := by linarith [mul_le_mul_of_nonneg_right βη nr]
-  have budget : (r+η+4*t)*n+b ≤ (q:ℝ)+slack := by
-    linarith [mul_le_mul_of_nonneg_right ησ nr,mul_le_mul_of_nonneg_right tσ nr,mul_le_mul_of_nonneg_right βσ nr]
-  have cover := done hn ρ nn V D W vlaw dlaw wlaw vd dd a cap slack aL enough size deg budget
-  apply lt_of_le_of_lt (mul_le_mul_of_nonneg_left (prob_mono ρ nn ?_) nr) cover
-  intro ω fail ok
-  apply fail
-  intro U C dis reserve us cs
-  apply ok U C dis reserve
-  · exact_mod_cast (show (U.card:ℝ)+slack ≤ C.card by linarith)
-  · change U.card+b ≤ q+cap
-    exact_mod_cast (show (U.card:ℝ)+b ≤ q+cap by linarith [mul_le_mul_of_nonneg_right βextra nr])
-
 end KotzigAlmostCoverWhp
 end
 
-
--- Source module: KotzigExactFinishing
 section
-/- # Exact-palette matching from the Case A reservoir properties
 
-Deterministic part of MPS Lemma 2.6, including selection of the replete
-partitions. The random inputs are precisely the uniform absorber, degree
-and surplus-matching properties. All matching and palette sizes are integral. -/
 namespace KotzigExactFinishing
 open Finset Filter KotzigRandomSwitcher KotzigCyclicPrescribed KotzigCoupling KotzigReservoir
   KotzigRandomAbsorber KotzigDistributive KotzigAlmostCoverWhp KotzigRepletePartition
 
-/- For fixed positive repletion and thinning densities, the construction
-works uniformly over the reservoirs and all admissible requests. -/
-theorem from_reservoirs (ξ p δ : ℝ) (ξ0 : 0 < ξ) (p0 : 0 ≤ p) (p1 : p ≤ 1) (δ0 : 0 < δ) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n,
-    ∀ (V₁ W₂ X Z : Finset (Host n)) (A B I : Finset (Fin n)) (w : Fin n ⊕ Host n → Bool)
-      (r extra σ α : ℝ) (Q l s : ℕ),
-    let D := rainbowPool w
-    let W₃ := bitSet (fun u => w (.inr u))
-    Disjoint V₁ W₂ → Disjoint (V₁ ∪ W₂) W₃ → Disjoint (V₁ ∪ W₂ ∪ W₃) Z →
-    Disjoint X V₁ → Disjoint A B → Disjoint (A ∪ B) D → I ⊆ A →
-    X.card = A.card+B.card+D.card → s ≤ A.card → l ≤ B.card → 0 < B.card → B.card ≤ Q →
-    (X.card:ℝ) ≤ (r+extra)*n → σ*n ≤ s →
-    (∀ d, ξ*n ≤ ((edges (nd n hn) X Z d).card:ℝ)) →
-    (1200*(Q:ℝ)+2*(99+2*α*n))*4 < ξ*n/3 →
-    4*((B.card:ℝ)+D.card) ≤ ξ*n/6 →
-    p*X.card+δ*n ≤ (l:ℝ)+s → 8*(s:ℝ) < p*(ξ*n/6)-δ*n →
-    Matchable hn V₁ I r extra σ →
-    (∀ u ∈ X, 3*l ≤ (W₂.filter (fun v => v ≠ u ∧ nd n hn u v ∈ B)).card) →
-    Good (nd n hn) α Q w →
-    ∃ M, Covers (nd n hn) M X (V₁ ∪ W₂ ∪ W₃ ∪ Z) (A ∪ B ∪ D) := by
-  filter_upwards [split_target ξ ξ0,thin_source p δ p0 p1 δ0] with n split thin
-  intro hn V₁ W₂ X Z A B I w r extra σ α Q l s D W₃ d12 d3 dz xv ab abd ia total sa lb bp bq
-    xmax surplus rich room loss small retain matchable degree good
-  let c := nd n hn
-  have sym := nd_symm hn
-  have two := nd_two hn
-  obtain ⟨Z₁,Z₂,zdis,zall,rez⟩ := split c sym two X Z rich
-  have db : Disjoint D B := (abd.mono_left (subset_union_right (s₁:=A))).symm
-  obtain ⟨X₃,T₃,x3sub,t3sub,_,x3size,flex⟩ := good.2 B.card (B.card-l) bp bq X Z₂ B db
-    (Nat.sub_le ..) le_rfl (fun d _ => by simpa only [Fintype.card_fin] using room.trans_le (rez d).2)
-  change X₃.card = D.card+(B.card-l) at x3size
-  let X' := X \ X₃
-  have x'size : X'.card = A.card+l := by
-    have := card_sdiff_add_card_eq_card x3sub
-    dsimp [X']; omega
-  have prior (d) : ξ*n/6 ≤ ((edges c X' Z₁ d).card:ℝ) := by
-    have del := deletion c sym two X Z₁ X₃ d
-    have del' : ((edges c X Z₁ d).card:ℝ) ≤ (edges c X' Z₁ d).card + 4*(X₃.card:ℝ) := by exact_mod_cast del
-    have len : (X₃.card:ℝ) ≤ (D.card:ℝ)+B.card := by exact_mod_cast (show X₃.card ≤ D.card+B.card by omega)
-    linarith [(rez d).1]
-  have x'x : X' ⊆ X := sdiff_subset
-  obtain ⟨X₂,x2sub,x2size,re2⟩ := thin c sym two X' Z₁ (l+s) (by omega) (by
-    push_cast
-    linarith [mul_le_mul_of_nonneg_left (Nat.cast_le.mpr (card_le_card x'x)) p0])
-  let X₁ := X' \ X₂
-  have x1size : X₁.card+s = A.card := by
-    have := card_sdiff_add_card_eq_card x2sub
-    dsimp [X₁]; omega
-  have x1x : X₁ ⊆ X := sdiff_subset.trans x'x
-  have first := matchable X₁ A (xv.mono_left x1x) ia
-    ((Nat.cast_le.mpr (card_le_card x1x)).trans xmax) (by
-      have eq : (X₁.card:ℝ)+s = A.card := by exact_mod_cast x1size
-      linarith)
-  have z1 : Z₁ ⊆ Z := zall ▸ subset_union_left
-  have z2 : Z₂ ⊆ Z := zall ▸ subset_union_right
-  have wz : Disjoint W₂ Z₁ := (dz.mono_left ((subset_union_right (s₁:=V₁)).trans subset_union_left)).mono_right z1
-  have second (R : Finset (Fin n)) (ra : R ⊆ A) (rs : R.card = s) :=
-    KotzigExactAssembly.prescribed c sym two X₂ Z₁ W₂ R B wz.symm (ab.mono_left ra)
-      (fun d _ => by
-        have le := mul_le_mul_of_nonneg_left (prior d) p0
-        exact_mod_cast (show 8*(R.card:ℝ) < (edges c X₂ Z₁ d).card by rw [rs]; linarith [re2 d]))
-      (fun u hu => by
-        have eq : X₂.card-R.card = l := by omega
-        rw [eq]; exact degree u (x'x (x2sub hu)))
-  have third (H : Finset (Fin n)) (hb : H ⊆ B) (hs : H.card = B.card-l) :
-      ∃ M, Covers c M X₃ (W₃ ∪ Z₂) (D ∪ H) := by
-    obtain ⟨M,ok⟩ := flex H hb hs
-    exact ⟨M,{ok with targets := ok.targets.trans t3sub}⟩
-  have eq12 : X₁ ∪ X₂ = X' := by ext u; simp [X₁]; grind
-  have d13 : Disjoint (X₁ ∪ X₂) X₃ := by rw [eq12]; exact sdiff_disjoint
-  have vs : Disjoint V₁ (Z₁ ∪ W₂) := disjoint_union_right.mpr
-    ⟨(dz.mono_left (subset_union_left.trans subset_union_left)).mono_right z1,d12⟩
-  have vs3 : Disjoint (V₁ ∪ (Z₁ ∪ W₂)) (W₃ ∪ Z₂) := by
-    apply disjoint_left.mpr
-    intro u h k
-    simp only [mem_union] at h k
-    have zv : u ∈ V₁ ∪ W₂ ∪ W₃ → u ∉ Z := fun h => disjoint_left.mp dz h
-    have v3 : u ∈ V₁ ∪ W₂ → u ∉ W₃ := fun h => disjoint_left.mp d3 h
-    have zz : u ∈ Z₁ → u ∉ Z₂ := fun h => disjoint_left.mp zdis h
-    simp only [mem_union] at zv v3
-    grind
-  obtain ⟨M,done⟩ := KotzigExactAssembly.assemble c X₁ X₂ X₃ V₁ (Z₁ ∪ W₂) (W₃ ∪ Z₂) A B D
-    sdiff_disjoint d13 vs vs3 ab abd s (B.card-l) x1size (by omega) first
-    (fun R ra rs => by simpa only [rs] using second R ra rs) third
-  have eqX : X₁ ∪ X₂ ∪ X₃ = X := by rw [eq12]; ext u; simp [X']; grind
-  refine ⟨M,{done with sources := done.sources.trans eqX, targets := done.targets.trans ?_}⟩
-  intro u mem
-  simp only [mem_union] at mem ⊢
-  grind
-
 end KotzigExactFinishing
 end
 
-
--- Source module: KotzigExactParameters
 section
-/- # Choosing the fixed-density parameters for the Case A finishing lemma -/
+
 namespace KotzigExactParameters
 open Filter
 
@@ -11588,93 +9809,11 @@ structure Valid (a : Rates) (μ u ξ : ℝ) : Prop where
   size : a.sample+a.error < a.remainder
   retain : 8*a.surplus < a.sample*ξ/6-a.error
 
-theorem choose (μ u ξ e : ℝ) (μ0 : 0 < μ) (u0 : 0 < u) (u1 : u ≤ 1) (ξ0 : 0 < ξ) (e0 : 0 < e) :
-    ∃ a : Rates, Valid a μ u ξ ∧ a.surplus+2*(a.absorber+a.middle) < e/2 := by
-  let α := min (μ/4) (min (ξ/512) (e/32))
-  let β := min α (min (ξ/1000000) ((min α u)^3/480000))
-  let l := β*u/12
-  let p := l/8
-  let δ := min (l/8) (p*ξ/48)
-  let σ := min (p*ξ/384) (e/16)
-  have α0 : 0 < α := lt_min (by positivity) (lt_min (by positivity) (by positivity))
-  have β0 : 0 < β := lt_min α0 (lt_min (by positivity) (by exact div_pos (pow_pos (lt_min α0 u0) _) (by norm_num)))
-  have l0 : 0 < l := by dsimp [l]; positivity
-  have p0 : 0 < p := by dsimp [p]; positivity
-  have δ0 : 0 < δ := lt_min (by positivity) (by positivity)
-  have σ0 : 0 < σ := lt_min (by positivity) (by positivity)
-  have αμ : α ≤ μ/4 := min_le_left ..
-  have αξ : α ≤ ξ/512 := (min_le_right ..).trans (min_le_left ..)
-  have αe : α ≤ e/32 := (min_le_right ..).trans (min_le_right ..)
-  have βα : β ≤ α := min_le_left ..
-  have βξ : β ≤ ξ/1000000 := (min_le_right ..).trans (min_le_left ..)
-  have βsw : β ≤ (min α u)^3/480000 := (min_le_right ..).trans (min_le_right ..)
-  have lβ : l ≤ β/12 := by dsimp [l]; linarith [mul_le_mul_of_nonneg_left u1 β0.le]
-  have βone : β ≤ 1 := by
-    have m1 : min α u ≤ 1 := (min_le_right ..).trans u1
-    have m0 : 0 ≤ min α u := le_min α0.le u0.le
-    linarith [pow_le_one₀ m0 m1 (n:=3)]
-  have δl : δ ≤ l/8 := min_le_left ..
-  have δξ : δ ≤ p*ξ/48 := min_le_right ..
-  have σξ : σ ≤ p*ξ/384 := min_le_left ..
-  have σe : σ ≤ e/16 := min_le_right ..
-  refine ⟨⟨α,β,l,p,δ,σ⟩,⟨α0,β0,by linarith,p0,?_,δ0,σ0,l0,by linarith,?_,by linarith,by linarith,
-    by linarith,?_,by linarith [mul_pos p0 ξ0]⟩,by dsimp; linarith⟩
-  · dsimp [p]; linarith
-  · dsimp [l]; linarith [mul_pos β0 u0]
-  · dsimp [p]; linarith
-
-/- The hierarchy continues to hold after integer rounding, simultaneously
-for every observed middle/absorber palette size in the concentration window. -/
-theorem budgets (a : Rates) (μ u ξ e : ℝ) (v : Valid a μ u ξ)
-    (size : a.surplus+2*(a.absorber+a.middle) < e/2) (e1 : e ≤ 1) :
-    ∀ᶠ n : ℕ in atTop, ∀ A B D X : ℕ,
-      a.middle*n/4 ≤ (B:ℝ) → (B:ℝ) ≤ 2*a.middle*n → (D:ℝ) ≤ 2*a.absorber*n →
-      X = A+B+D → e*n/2 ≤ (X:ℝ) → (X:ℝ) ≤ e*n →
-      let Q := ⌊2*a.middle*n⌋₊
-      let l := ⌊a.remainder*n⌋₊
-      let s := ⌈a.surplus*n⌉₊
-      s ≤ A ∧ l ≤ B ∧ 0 < B ∧ B ≤ Q ∧ 120000*(Q:ℝ) ≤ (min a.absorber u)^3*n ∧
-      (1200*(Q:ℝ)+2*(99+2*a.absorber*n))*4 < ξ*n/3 ∧
-      4*((B:ℝ)+D) ≤ ξ*n/6 ∧ a.sample*X+a.error*n ≤ (l:ℝ)+s ∧
-      8*(s:ℝ) < a.sample*(ξ*n/6)-a.error*n ∧ 3*(l:ℝ) ≤ a.middle*u*n := by
-  have grow (x : ℝ) (xp : 0 < x) : ∀ᶠ n : ℕ in atTop, 1000 < x*n := by
-    obtain ⟨N,lt⟩ := exists_nat_gt (1000/x)
-    filter_upwards [eventually_ge_atTop N] with n h
-    exact (div_lt_iff₀' xp).mp (lt.trans_le (Nat.cast_le.mpr h))
-  filter_upwards [grow _ (sub_pos.mpr size),grow _ (sub_pos.mpr v.replete),
-    grow _ (sub_pos.mpr v.size),grow _ (sub_pos.mpr v.retain),eventually_ge_atTop 1] with n gs gr gx gk hn
-  intro A B D X blo bhi dhi total xlo xhi Q l s
-  have nn := Nat.cast_nonneg (α:=ℝ) n
-  have np : (0:ℝ) < n := by exact_mod_cast (show 0 < n by omega)
-  have b0 := v.bpos
-  have l0 := v.lpos
-  have s0 := v.surplus0
-  have qU : (Q:ℝ) ≤ 2*a.middle*n := Nat.floor_le (by positivity)
-  have lU : (l:ℝ) ≤ a.remainder*n := Nat.floor_le (by positivity)
-  have lL : a.remainder*n < (l:ℝ)+1 := Nat.lt_floor_add_one _
-  have sU : (s:ℝ) ≤ a.surplus*n+1 := (Nat.ceil_lt_add_one (by positivity)).le
-  have tot : (X:ℝ) = A+B+D := by exact_mod_cast total
-  refine ⟨?_,?_,?_,Nat.le_floor bhi,?_,?_,?_,?_,?_,?_⟩
-  · exact_mod_cast (show (s:ℝ) ≤ A by linarith)
-  · exact_mod_cast (show (l:ℝ) ≤ B by linarith [mul_le_mul_of_nonneg_right v.lsmall nn])
-  · exact_mod_cast (show (0:ℝ) < B by linarith [mul_pos b0 np])
-  · linarith [mul_le_mul_of_nonneg_right v.switches nn]
-  · linarith
-  · linarith [mul_le_mul_of_nonneg_right v.loss nn]
-  · have xn : (X:ℝ) ≤ n := xhi.trans ((mul_le_mul_of_nonneg_right e1 nn).trans_eq (one_mul _))
-    linarith [mul_le_mul_of_nonneg_left xn v.sample0.le,Nat.cast_nonneg (α:=ℝ) s]
-  · linarith
-  · linarith [mul_le_mul_of_nonneg_right v.degree nn]
-
 end KotzigExactParameters
 end
 
-
--- Source module: KotzigExactRequest
 section
-/- # Uniform requests for Case A
-The target and palette of a request may be chosen after seeing all of the
-random reservoirs. The reserved colours are included in the requested palette. -/
+
 namespace KotzigExactRequest
 open Finset Filter KotzigCyclicPrescribed KotzigCoupling KotzigReservoir KotzigFinishingLaw
   KotzigDistributive KotzigRandomSwitcher KotzigAlmostCoverWhp KotzigRandomAbsorber KotzigExactParameters
@@ -11684,66 +9823,17 @@ def Exact {n : ℕ} (hn : 0 < n) (V : Finset (Host n)) (I : Finset (Fin n)) (e �
     I ⊆ G → X.card = G.card → e*n/2 ≤ (X.card:ℝ) → (X.card:ℝ) ≤ e*n →
     (∀ d, ξ*n ≤ ((edges (nd n hn) X Z d).card:ℝ)) → ∃ M, Covers (nd n hn) M X (V ∪ Z) G
 
-theorem mono {n : ℕ} {hn : 0 < n} {U V : Finset (Host n)} {C D : Finset (Fin n)} {e ξ : ℝ}
-    (uv : U ⊆ V) (cd : C ⊆ D) (ok : Exact hn U C e ξ) : Exact hn V D e ξ := by
-  intro X Z G xv zv xz dg eq lo hi rep
-  obtain ⟨M,h⟩ := ok X Z G (xv.mono_right uv) (zv.mono_right uv) xz (cd.trans dg) eq lo hi rep
-  exact ⟨M,{h with targets := h.targets.trans (union_subset_union uv (Subset.rfl))}⟩
-
 abbrev Field (n : ℕ) := Fin n ⊕ Host n → Bool
 def verts {n : ℕ} (w : Field n) := bitSet (fun u => w (.inr u))
-
-theorem realize (a : Rates) (P r e ξ μ u : ℝ) (ξ0 : 0 < ξ) (e1 : e ≤ 1)
-    (v : Valid a μ u ξ) (room : a.surplus+2*(a.absorber+a.middle) < e/2)
-    (cap : e ≤ r+(P-r/2)*r/256) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ (V₁ : Finset (Host n)) (I : Finset (Fin n)) (b d : Field n),
-      Disjoint V₁ (verts b) → Disjoint (V₁ ∪ verts b) (verts d) →
-      Disjoint I (rainbowPool b ∪ rainbowPool d) → Disjoint (rainbowPool b) (rainbowPool d) →
-      Matchable hn V₁ I r ((P-r/2)*r/256) a.surplus →
-      (∀ x, a.middle*u*n ≤ ((KotzigDegrees.available (nd n hn) b x).card:ℝ)) →
-      a.middle*n/4 ≤ ((rainbowPool b).card:ℝ) → ((rainbowPool b).card:ℝ) ≤ 2*a.middle*n →
-      Good (nd n hn) a.absorber ⌊2*a.middle*n⌋₊ d →
-      Exact hn (V₁ ∪ verts b ∪ verts d) (I ∪ rainbowPool b ∪ rainbowPool d) e ξ := by
-  filter_upwards [budgets a μ u ξ e v room e1,
-    KotzigExactFinishing.from_reservoirs ξ a.sample a.error ξ0 v.sample0.le v.sample1 v.error0] with n bounds finish
-  intro hn V₁ I b d vb vd ib bd first degree blo bhi good X Z G xv zv _ included cards xlo xhi rich
-  let B := rainbowPool b
-  let D := rainbowPool d
-  let A := G \ (B ∪ D)
-  have bdu : B ∪ D ⊆ G := by
-    intro x hx
-    apply included
-    rcases mem_union.mp hx with h|h
-    exacts [mem_union_left _ (mem_union_right _ h),mem_union_right _ h]
-  have ab : Disjoint A B := (sdiff_disjoint (t:=G) (s:=B ∪ D)).mono_right subset_union_left
-  have ad : Disjoint A D := (sdiff_disjoint (t:=G) (s:=B ∪ D)).mono_right subset_union_right
-  have ia : I ⊆ A := fun x hx => Finset.mem_sdiff.mpr
-    ⟨included (mem_union_left _ (mem_union_left _ hx)),disjoint_left.mp ib hx⟩
-  have all : A ∪ B ∪ D = G := by ext x; simp only [A,mem_union,Finset.mem_sdiff]; grind
-  have tot : X.card = A.card+B.card+D.card := by rw [cards,← all,card_union_of_disjoint (disjoint_union_left.mpr ⟨ad,bd⟩),card_union_of_disjoint ab]
-  have dd : (D.card:ℝ) ≤ 2*a.absorber*n := by simpa only [Fintype.card_fin] using good.1
-  obtain ⟨sa,lb,bp,bq,_,large,loss,sz,ret,deg⟩ := bounds A.card B.card D.card X.card blo bhi dd tot xlo xhi
-  have lim := xhi.trans (mul_le_mul_of_nonneg_right cap (Nat.cast_nonneg _))
-  have dg (x : Host n) : (verts b).filter (fun y => y ≠ x ∧ nd n hn x y ∈ B) =
-      KotzigDegrees.available (nd n hn) b x := by ext y; simp [verts,bitSet,B,rainbowPool,KotzigDegrees.available]; tauto
-  obtain ⟨M,h⟩ := finish hn V₁ (verts b) X Z A B I d r ((P-r/2)*r/256) a.surplus a.absorber
-    ⌊2*a.middle*n⌋₊ ⌊a.remainder*n⌋₊ ⌈a.surplus*n⌉₊ vb vd zv.symm
-    (xv.mono_right (subset_union_left.trans subset_union_left)) ab (disjoint_union_left.mpr ⟨ad,bd⟩)
-    ia tot sa lb bp bq lim (Nat.le_ceil _) rich large loss sz ret first
-    (fun x _ => by rw [dg]; exact_mod_cast deg.trans (degree x)) good
-  exact ⟨M,all ▸ h⟩
 
 end KotzigExactRequest
 end
 
-
--- Source module: KotzigRepleteSamplingFinite
 section
-/- # Finite simultaneous sampling for the exact-finishing partitions -/
+
 namespace KotzigRepleteSamplingFinite
 open Finset KotzigReservoir KotzigBoundedDifferences KotzigFinishingLaw KotzigCyclicPrescribed
 
-/- The explicit union-bound gate permits densities varying with n. -/
 theorem sample (n : ℕ) (hn : 0 < n) (p δ : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1) (δ0 : 0 < δ)
     (gate : 4*(n:ℝ)*Real.exp (-(min (1/4:ℝ) (δ/96))*δ*n/2) < 1)
     (a : Option (Fin n) → Host n → ℕ) (cap : ∀ j i, a j i ≤ 4) :
@@ -11781,15 +9871,11 @@ theorem sample (n : ℕ) (hn : 0 < n) (p δ : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1)
 end KotzigRepleteSamplingFinite
 end
 
-
--- Source module: KotzigRepletePartitionFinite
 section
-/- # Finite replete partitions with explicit sampling gates -/
+
 namespace KotzigRepletePartitionFinite
 open Finset KotzigRandomSwitcher KotzigCyclicPrescribed KotzigRepletePartition
 
-/- Divide Z into two disjoint pieces, each retaining at least one third of
-the given linear lower bound for every colour simultaneously. -/
 theorem split_target (n : ℕ) (hn : 0 < n) (ξ : ℝ) (ξ0 : 0 < ξ)
     (gate : 4*(n:ℝ)*Real.exp (-(min (1/4:ℝ) ((ξ/6)/96))*(ξ/6)*n/2) < 1) :
     ∀ c : Host n → Host n → Fin n, (∀ u v, c u v = c v u) → (∀ u d, (neighbours c u d).card = 2) →
@@ -11810,9 +9896,6 @@ theorem split_target (n : ℕ) (hn : 0 < n) (ξ : ℝ) (ξ0 : 0 < ξ)
   rw [right_inter] at h
   constructor <;> linarith [rich d]
 
-/- Thin X, and extend the result to exactly m sources. The two real
-inequalities expose the rounding room needed for the prescribed size and
-the retained edge budget. -/
 theorem thin_source (n : ℕ) (hn : 0 < n) (p δ : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1) (δ0 : 0 < δ)
     (gate : 4*(n:ℝ)*Real.exp (-(min (1/4:ℝ) (δ/96))*δ*n/2) < 1) : ∀ c : Host n → Host n → Fin n, (∀ u v, c u v = c v u) →
       (∀ u d, (neighbours c u d).card = 2) → ∀ X Z : Finset (Host n), ∀ m : ℕ,
@@ -11833,23 +9916,15 @@ theorem thin_source (n : ℕ) (hn : 0 < n) (p δ : ℝ) (p0 : 0 ≤ p) (p1 : p �
     exact mem_filter.mpr ⟨mem_product.mpr ⟨uy (mem_product.mp h).1,(mem_product.mp h).2⟩,rest⟩
   linarith [show ((edges c (X ∩ U) Z d).card:ℝ) ≤ (edges c Y Z d).card by exact_mod_cast card_le_card mono]
 
-
 end KotzigRepletePartitionFinite
 end
 
-
--- Source module: KotzigExactFinishingFinite
 section
-/- # Finite exact-palette matching from the Case A reservoir properties
 
-Deterministic part of MPS Lemma 2.6, including selection of the replete
-partitions. The random inputs are precisely the uniform absorber, degree
-and surplus-matching properties. All matching and palette sizes are integral. -/
 namespace KotzigExactFinishingFinite
 open Finset Filter KotzigRandomSwitcher KotzigCyclicPrescribed KotzigCoupling KotzigReservoir
   KotzigRandomAbsorber KotzigDistributive KotzigAlmostCoverWhp KotzigRepletePartition
 
-/- Explicit sampling gates replace the two eventual fixed-density thresholds. -/
 theorem from_reservoirs (n : ℕ) (hn : 0 < n) (ξ p δ : ℝ)
     (ξ0 : 0 < ξ) (p0 : 0 ≤ p) (p1 : p ≤ 1) (δ0 : 0 < δ)
     (splitGate : 4*(n:ℝ)*Real.exp (-(min (1/4:ℝ) ((ξ/6)/96))*(ξ/6)*n/2) < 1)
@@ -11944,15 +10019,11 @@ theorem from_reservoirs (n : ℕ) (hn : 0 < n) (ξ p δ : ℝ)
 end KotzigExactFinishingFinite
 end
 
-
--- Source module: KotzigExactBudgetsFinite
 section
-/- # Explicit rounding margins for exact finishing -/
+
 namespace KotzigExactBudgetsFinite
 open KotzigExactParameters
 
-/- The hierarchy continues to hold after integer rounding, simultaneously
-for every observed middle/absorber palette size in the concentration window. -/
 theorem budgets (n : ℕ) (hn : 0 < n) (a : Rates) (μ u ξ e : ℝ) (v : Valid a μ u ξ)
     (e1 : e ≤ 1)
     (gs : 1000 < (e/2-(a.surplus+2*(a.absorber+a.middle)))*n)
@@ -11991,14 +10062,11 @@ theorem budgets (n : ℕ) (hn : 0 < n) (a : Rates) (μ u ξ e : ℝ) (v : Valid 
   · linarith
   · linarith [mul_le_mul_of_nonneg_right v.degree nn]
 
-
 end KotzigExactBudgetsFinite
 end
 
-
--- Source module: KotzigExactRequestFinite
 section
-/- # Finite uniform exact-palette requests -/
+
 namespace KotzigExactRequestFinite
 open Finset KotzigCyclicPrescribed KotzigCoupling KotzigReservoir KotzigFinishingLaw
   KotzigDistributive KotzigRandomSwitcher KotzigAlmostCoverWhp KotzigRandomAbsorber
@@ -12049,19 +10117,14 @@ theorem realize (n : ℕ) (hn : 0 < n) (a : Rates) (P r e ξ μ u : ℝ) (ξ0 : 
     (fun x _ => by rw [dg]; exact_mod_cast deg.trans (degree x)) good
   exact ⟨M,all ▸ h⟩
 
-
 end KotzigExactRequestFinite
 end
 
-
--- Source module: KotzigRandomAbsorberFinite
 section
-/- # An explicit finite cyclic absorption estimate -/
+
 namespace KotzigRandomAbsorberFinite
 open Finset KotzigReservoir KotzigRandomSwitcher KotzigRandomAbsorber KotzigCoupling
 
-/- The palette budget and a single host-size gate suffice for the
-exponential absorber failure bound, even with varying sampling rates. -/
 theorem failure {n : ℕ} (hn : 0 < n) (η μ : ℝ)
     (η0 : 0 ≤ η) (μ0 : 0 ≤ μ) (η1 : η ≤ 1) (μ1 : μ ≤ 1) (Q : ℕ)
     (budget : 120000*(Q:ℝ) ≤ (min η μ)^3*n)
@@ -12094,13 +10157,8 @@ theorem failure {n : ℕ} (hn : 0 < n) (η μ : ℝ)
 end KotzigRandomAbsorberFinite
 end
 
-
--- Source module: KotzigExactProbabilityFinite
 section
-/- # Finite exact-finishing failure after the surplus-matching stage
-The surplus-matching failure is supplied explicitly; all other contributions
-are bounded here, without any fixed-density eventual hypothesis.
--/
+
 namespace KotzigExactProbabilityFinite
 open Finset KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigCyclicPrescribed
   KotzigRandomAbsorber KotzigRandomSwitcher KotzigAlmostCoverWhp KotzigExactParameters KotzigExactRequest
@@ -12173,12 +10231,8 @@ theorem partitioned (n : ℕ) (hn : 0 < n) (a : Rates) (P r e ξ μ u B : ℝ)
 end KotzigExactProbabilityFinite
 end
 
-
--- Source module: KotzigNibbleFinite
 section
-/- # A finite gate for the normalized matching nibble
-All host-size conditions are explicit. The parameters and round count
-may vary with the host size; no eventual fixed-parameter threshold is used. -/
+
 namespace KotzigNibbleFinite
 open KotzigNibbleIteration KotzigNibbleSchedule KotzigNibbleScaling Finset
 
@@ -12215,7 +10269,7 @@ theorem profile (N k m : ℕ) (c ε δ ζ : ℝ)
   have pos : 0 < room := lt_min (by norm_num) (lt_min C0 (lt_min (mul_pos δ0 C0) slack0))
   have den : 0 < 4*((m:ℝ)+1)*K := by positivity
   have eq : 4*((m:ℝ)+1)*K*ζ ≤ room := marginBudget
-  have R1 : room ≤ 1 := min_le_left .. 
+  have R1 : room ≤ 1 := min_le_left ..
   have RC : room ≤ C := (min_le_right ..).trans (min_le_left ..)
   have Rδ : room ≤ δ*C := (min_le_right ..).trans ((min_le_right ..).trans (min_le_left ..))
   have Rs : room ≤ slack := (min_le_right ..).trans ((min_le_right ..).trans (min_le_right ..))
@@ -12296,12 +10350,8 @@ theorem profile (N k m : ℕ) (c ε δ ζ : ℝ)
 end KotzigNibbleFinite
 end
 
-
--- Source module: KotzigNibblePolynomialProfile
 section
-/- # A polynomial host-size gate for the matching nibble
-The tolerance is explicit, so the theorem applies when density and error
-tolerance vary with the size of the host. -/
+
 namespace KotzigNibblePolynomialProfile
 open KotzigNibblePolynomialMargin KotzigNibbleIteration Finset
 
@@ -12361,11 +10411,8 @@ theorem profile (N k : ℕ) (c ε : ℝ) (c0 : 0 < c) (c1 : c ≤ 1)
 end KotzigNibblePolynomialProfile
 end
 
-
--- Source module: KotzigDenseMatchingFinite
 section
-/- # A quantitative near-perfect matching theorem
-The degree tolerance and host-size condition are explicit polynomials. -/
+
 namespace KotzigDenseMatchingFinite
 open Finset KotzigHypergraphRound KotzigNibbleIteration KotzigNibblePolynomialMargin
 universe u v
@@ -12391,10 +10438,8 @@ theorem near_perfect (k : ℕ) (c ε : ℝ) (c0 : 0 < c) (c1 : c ≤ 1)
 end KotzigDenseMatchingFinite
 end
 
-
--- Source module: KotzigRainbowNibbleFinite
 section
-/- # Rainbow matchings with an explicit polynomial size condition -/
+
 namespace KotzigRainbowNibbleFinite
 open Finset KotzigDistributive KotzigHypergraphRound KotzigRainbowNibble KotzigNibblePolynomialMargin
 universe u v
@@ -12448,10 +10493,8 @@ theorem near_perfect (k : ℕ) (k1 : 1 ≤ k) (p ε : ℝ)
 end KotzigRainbowNibbleFinite
 end
 
-
--- Source module: KotzigRegularizedMatchingFinite
 section
-/- # Quantitative matching from a regularized cyclic reservoir -/
+
 namespace KotzigRegularizedMatchingFinite
 open Finset KotzigRandomSwitcher KotzigCyclicPrescribed KotzigDistributive KotzigFinishingLaw
   KotzigRegularizedMatching KotzigNibblePolynomialMargin
@@ -12509,12 +10552,8 @@ theorem cyclic_middle (p ε : ℝ) (p0 : 0 < p) (p1 : p ≤ 1) (ep : 0 < ε) (e1
 end KotzigRegularizedMatchingFinite
 end
 
-
--- Source module: KotzigMiddleReservoirFinite
 section
-/- # Finite random-reservoir estimates
-The density, loss allowance and regularity scale may depend on host size.
-Every size condition is explicit. -/
+
 namespace KotzigMiddleReservoirFinite
 open Finset KotzigReservoir KotzigCyclicPrescribed KotzigShiftEnergy KotzigReservoirCounts
 open KotzigCyclicRegularity KotzigRegularizedPair KotzigRegularizedMatching KotzigFinishingLaw
@@ -12599,8 +10638,6 @@ theorem from_regular (r β η : ℝ) (r0 : 0 < r) (r1 : r < 1)
 
 open KotzigCoupling
 
-/- A finite failure estimate uniform over joint laws with the stated
-Bernoulli marginals, including dependent vertex and colour samples. -/
 theorem failure (r β η : ℝ) (r0 : 0 < r) (r1 : r < 1)
     (β0 : 0 < β) (β1 : β ≤ 1) (η0 : 0 < η) (η1 : η ≤ 1/8)
     (ηγ : η ≤ tolerance (r^2/5) (β/20)/20)
@@ -12640,10 +10677,8 @@ theorem failure (r β η : ℝ) (r0 : 0 < r) (r1 : r < 1)
 end KotzigMiddleReservoirFinite
 end
 
-
--- Source module: KotzigFinishingEstimateFinite
 section
-/- # Finite surplus-matching failure for partitioned reservoirs -/
+
 namespace KotzigFinishingEstimateFinite
 open Finset KotzigReservoir KotzigCoupling KotzigRandomSwitcher KotzigCyclicPrescribed KotzigFinishingLaw
 open KotzigNibblePolynomialMargin
@@ -12702,15 +10737,8 @@ theorem finishing {n : ℕ} (hn : 0 < n) (p r η μ β t ζ : ℝ)
 end KotzigFinishingEstimateFinite
 end
 
-
--- Source module: KotzigFinishingReservoirFinite
 section
-/- # Finite finishing with the original cyclic reservoirs
 
-The large target reservoir is split into two disjoint product-marginal
-reservoirs, and the small colour reservoir is thinned independently on an
-enlarged space. The matchings descend to the original sample.
--/
 namespace KotzigFinishingReservoirFinite
 open Finset Filter KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigCyclicPrescribed KotzigThinning
 
@@ -12719,7 +10747,6 @@ private theorem masked_sub {A : Type*} [Fintype A] [DecidableEq A] (b : Bool) (x
   intro i hi
   exact mem_filter.mpr ⟨mem_univ _,(Bool.and_eq_true_iff.mp (mem_filter.mp hi).2).1⟩
 
-/- All densities may vary with n; the regularity and rounding gates are explicit. -/
 theorem finishing {n : ℕ} (hn : 0 < n) (P r g μ η α β t ζ : ℝ)
     (p1 : P ≤ 1) (r0 : 0 < r) (r1 : r < 1) (roomP : r/2 < P)
     (η0 : 0 < η) (ηg : η ≤ g) (g1 : g ≤ 1) (μ0 : 0 < μ) (μ1 : μ ≤ 1)
@@ -12812,10 +10839,8 @@ theorem finishing {n : ℕ} (hn : 0 < n) (P r g μ η α β t ζ : ℝ)
 end KotzigFinishingReservoirFinite
 end
 
-
--- Source module: KotzigAlmostCoverFinite
 section
-/- # Finite surplus-colour matching with unpartitioned pools -/
+
 namespace KotzigAlmostCoverFinite
 open Finset KotzigCoupling KotzigReservoir KotzigRandomSwitcher KotzigDistributive
   KotzigFinishingLaw KotzigCyclicPrescribed KotzigAlmostCoverWhp
@@ -12890,16 +10915,11 @@ theorem cyclic_almost_cover {n : ℕ} (hn : 0 < n) (P r g μ σ ζ : ℝ)
   · change U.card+b ≤ q+cap
     exact_mod_cast (show (U.card:ℝ)+b ≤ q+cap by linarith [mul_le_mul_of_nonneg_right βextra nr])
 
-
 end KotzigAlmostCoverFinite
 end
 
-
--- Source module: KotzigTripleSplit
 section
-/- # A disjoint three-way split of an arbitrary product marginal
-The original probability space is enlarged with independent masks. Other
-random variables on that space may have arbitrary dependence on the field. -/
+
 namespace KotzigTripleSplit
 open Finset KotzigCoupling KotzigFinishingLaw KotzigThinning KotzigReservoir
 
@@ -12976,12 +10996,8 @@ theorem split {Ω A : Type*} [Fintype Ω] [Fintype A] [DecidableEq A]
 end KotzigTripleSplit
 end
 
-
--- Source module: KotzigCaseAFinishingFinite
 section
-/- # Finite cyclic exact finishing with shrinking reservoir densities
-All host-size assumptions and all contributions to the failure bound are explicit.
--/
+
 namespace KotzigCaseAFinishingFinite
 open Finset KotzigCoupling KotzigFinishingLaw KotzigReservoir KotzigCyclicPrescribed
   KotzigExactParameters KotzigExactRequest KotzigTripleSplit
@@ -12995,8 +11011,6 @@ private theorem parts {J : Type*} [DecidableEq J] (M R F B D : Finset J)
   simp only [union_assoc]
   tauto
 
-/- Finite form of the cyclic exact-finishing lemma. The auxiliary rates
-are caller-supplied, so the statement applies to rates depending on n. -/
 theorem cyclic_finishing {n : ℕ} (hn : 0 < n) (a : Rates) (P r e μ ξ ζ : ℝ)
     (p1 : P ≤ 1) (r0 : 0 < r) (r1 : r < 1) (capacity : r/2 < P)
     (cap : e ≤ r+(P-r/2)*r/256) (e1 : e ≤ 1) (μ0 : 0 < μ) (μ1 : μ ≤ 1) (ξ0 : 0 < ξ)
@@ -13075,14 +11089,10 @@ theorem cyclic_finishing {n : ℕ} (hn : 0 < n) (a : Rates) (P r e μ ξ ζ : �
 end KotzigCaseAFinishingFinite
 end
 
-
--- Source module: KotzigCaseACapacity
 section
-/- # Colour capacity with the one-vertex leaf-deletion correction -/
+
 namespace KotzigCaseACapacity
 
-/- Any main palette density between (1-eta)e and e has sufficient surplus
-capacity; exact equality with (1-eta)e is unnecessary. -/
 theorem capacity (P e η r : ℝ) (p1 : P ≤ 1) (e0 : 0 < e) (ep : e ≤ P/2)
     (η0 : 0 ≤ η) (ηp : η ≤ P/4096) (lo : (1-η)*e ≤ r) (hi : r ≤ e) :
     0 < r ∧ r < 1 ∧ r/2 < P ∧ e ≤ r+(P-r/2)*r/256 := by
@@ -13096,8 +11106,6 @@ theorem capacity (P e η r : ℝ) (p1 : P ≤ 1) (e0 : 0 < e) (ep : e ≤ P/2)
   have h := mul_le_mul_of_nonneg_right ηp e0.le
   nlinarith only [lo,prod,h,mul_nonneg pos.le e0.le]
 
-/- For m deleted leaves the near-embedding misses m-1 vertices relative
-to n. Halving the loss parameter compensates for that exact discrepancy. -/
 theorem corrected_density (n m η : ℝ) (n0 : 0 < n) (m1 : 1 ≤ m)
     (η0 : 0 ≤ η) (η1 : η ≤ 1) (rounding : 1 ≤ η*m/2) :
     (1-η)*(m/n) ≤ (1-η/2)*((m-1)/n) ∧
@@ -13113,10 +11121,8 @@ theorem corrected_density (n m η : ℝ) (n0 : 0 < n) (m1 : 1 ≤ m)
 end KotzigCaseACapacity
 end
 
-
--- Source module: KotzigCaseACoreScales
 section
-/- # The size and density gates for deleting matching leaves -/
+
 namespace KotzigCaseACoreScales
 open Filter Topology KotzigThreshold KotzigThresholdFractions KotzigCaseANearScales
 
@@ -13184,8 +11190,6 @@ theorem density_bounds : ∀ᶠ n in atTop,
 
 theorem density_tendsto : Tendsto density atTop (𝓝 0) := fraction_tendsto 6 (by decide)
 
-/- The near-embedding density accounts for the extra vertex of the
-original tree. Any fixed positive loss parameter satisfies the gates. -/
 theorem density_gates (η : ℝ) (η0 : 0 < η) : ∀ᶠ n in atTop,
     0 < missing n ∧ beta n ≤ missing n/2 ∧ beta n ≤ η*missing n ∧
     1 ≤ η*(leaves n:ℝ) ∧ density n ≤ 1/9600 := by
@@ -13240,14 +11244,11 @@ theorem retained_bound (n c : ℕ) (h : n/100 < c) : (1/200:ℝ)*n ≤ c := by
 end KotzigCaseACoreScales
 end
 
-
--- Source module: KotzigThresholdDecay
 section
-/- # Exponential error bounds at the catalogue scale -/
+
 namespace KotzigThresholdDecay
 open Filter Topology KotzigThreshold
 
-/- A finite inverse-power envelope for an exponential tail. -/
 theorem exp_inverse (x : ℝ) (x0 : 0 < x) (L : ℕ) :
     Real.exp (-x) ≤ (L.factorial:ℝ)/x^L := by
   have fact : (0:ℝ) < L.factorial := by exact_mod_cast Nat.factorial_pos L
@@ -13258,7 +11259,6 @@ theorem exp_inverse (x : ℝ) (x0 : 0 < x) (L : ℕ) :
       mul_le_mul_of_nonneg_left h (Real.exp_pos _).le
     _ = L.factorial := by rw [Real.exp_neg]; field_simp
 
-/- Every polynomial-in-n prefactor is absorbed by exp(-c*n/D^C). -/
 theorem concentration (C k : ℕ) (c : ℝ) (c0 : 0 < c) :
     Tendsto (fun n : ℕ => (n:ℝ)^k*Real.exp (-c*n/(scale n:ℝ)^C)) atTop (𝓝 0) := by
   let L := k+2
@@ -13286,8 +11286,6 @@ theorem concentration (C k : ℕ) (c : ℝ) (c0 : 0 < c) :
     _ ≤ K*n/(n:ℝ)^2 := by gcongr
     _ = K/(n:ℝ) := by field_simp
 
-/- D grows faster than the quadratic upper bound for log n in the
-integer square-root logarithm parameter. -/
 theorem quadratic_div_scale :
     Tendsto (fun n => ((root n:ℝ)+1)^2/(scale n:ℝ)) atTop (𝓝 0) := by
   have h2 := tendsto_pow_const_mul_const_pow_of_lt_one 2 (by norm_num : (0:ℝ) ≤ 1/2) (by norm_num : (1/2:ℝ) < 1)
@@ -13302,7 +11300,6 @@ theorem quadratic_div_scale :
     ring
   simpa [scale,Function.comp_def] using base.comp root_tendsto
 
-/- The star tail also vanishes despite its polynomial-in-n prefactor. -/
 theorem stars (k : ℕ) (c : ℝ) (c0 : 0 < c) :
     Tendsto (fun n : ℕ => (n:ℝ)^k*Real.exp (-c*(scale n:ℝ))) atTop (𝓝 0) := by
   let B : ℝ := ((k:ℝ)+1)*Real.log 2
@@ -13345,10 +11342,8 @@ theorem stars (k : ℕ) (c : ℝ) (c0 : 0 < c) :
 end KotzigThresholdDecay
 end
 
-
--- Source module: KotzigThresholdTails
 section
-/- # The reservoir error envelopes used by the finite construction -/
+
 namespace KotzigThresholdTails
 open Filter Topology KotzigThreshold KotzigThresholdDecay
 
@@ -13386,8 +11381,6 @@ theorem stars (C k : ℕ) (hC : 0 < C) (c : ℝ) (c0 : 0 < c) :
   have hc := mul_le_mul_of_nonneg_left h c0.le
   linarith only [hc]
 
-/- The explicit regularity tail, including its positive offset, tends
-to zero after any fixed D-power number of layers. -/
 theorem regularity (C L : ℕ) (a : ℝ) (a0 : 0 < a) :
     Tendsto (fun n : ℕ => (scale n:ℝ)^L*(2*(n:ℝ)+1)*
       Real.exp ((a/(scale n:ℝ)^C)/96-(a/(scale n:ℝ)^C)^2*(2*n+1)/576)) atTop (𝓝 0) := by
@@ -13424,11 +11417,8 @@ theorem regularity (C L : ℕ) (a : ℝ) (a0 : 0 < a) :
 end KotzigThresholdTails
 end
 
-
--- Source module: KotzigCoverWalk
 section
-/- # A closed walk of length 2(|V|-1) visiting every vertex
-This form of the tree-tour argument only requires connectedness. -/
+
 namespace KotzigCoverWalk
 open Finset SimpleGraph
 variable {A : Type*} [Fintype A] [DecidableEq A] {G : SimpleGraph A}
@@ -13444,8 +11434,7 @@ private theorem cross {S : Finset A} {u v : A} (p : G.Walk u v) (hu : u ∈ S) (
     · exact ⟨u,hu,a,h,edge⟩
 
 omit [Fintype A] in
-/- Duplicate a single boundary edge in a closed walk, adding just its new
-endpoint to the visited set. -/
+
 private theorem insert_edge {r x y} (p : G.Walk r r) (hx : x ∈ p.support) (adj : G.Adj x y) :
     ∃ q : G.Walk r r, q.length=p.length+2 ∧ q.support.toFinset=insert y p.support.toFinset := by
   let left := p.takeUntil x hx
@@ -13465,7 +11454,6 @@ private theorem insert_edge {r x y} (p : G.Walk r r) (hx : x ∈ p.support) (adj
       List.mem_cons,mem_insert,prior]
     grind
 
-/- Every finite connected graph has a short tour, rooted wherever desired. -/
 theorem spanning (connected : G.Connected) (r : A) :
     ∃ p : G.Walk r r, p.support.toFinset=univ ∧ p.length=2*(Fintype.card A-1) := by
   classical
@@ -13488,212 +11476,26 @@ theorem spanning (connected : G.Connected) (r : A) :
 end KotzigCoverWalk
 end
 
-
--- Source module: KotzigExactProbability
 section
-/- # Probability of exact finishing with partitioned reservoirs -/
+
 namespace KotzigExactProbability
 open Finset Filter KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigCyclicPrescribed
   KotzigRandomAbsorber KotzigRandomSwitcher KotzigAlmostCoverWhp KotzigExactParameters KotzigExactRequest
 
-private theorem combine {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ) (nn : ∀ w, 0 ≤ ρ w)
-    (A B C D E F : Ω → Prop) (works : ∀ w, A w → B w → C w → D w → E w → F w) :
-    prob ρ (fun w => ¬F w) ≤ prob ρ (fun w => ¬A w)+prob ρ (fun w => ¬B w)+
-      prob ρ (fun w => ¬C w)+prob ρ (fun w => ¬D w)+prob ρ (fun w => ¬E w) := by
-  classical
-  unfold prob
-  simp only [← sum_add_distrib]
-  apply sum_le_sum
-  intro w _
-  by_cases a : A w <;> by_cases b : B w <;> by_cases c : C w <;> by_cases d : D w <;> by_cases e : E w <;>
-    by_cases f : F w <;> simp_all <;> linarith [nn w]
-
-private theorem nonneg_prob {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ) (nn : ∀ w, 0 ≤ ρ w) (E : Ω → Prop) :
-    0 ≤ prob ρ E := by classical unfold prob; apply sum_nonneg; intro w _; split <;> simp [nn]
-
-private theorem decay (z : ℝ) (z0 : 0 < z) :
-    Tendsto (fun n : ℕ => Real.exp (-z*n/4)) atTop (nhds 0) := by
-  have q1 : Real.exp (-z/4) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
-  have lim := tendsto_pow_const_mul_const_pow_of_lt_one 0 (Real.exp_pos _).le q1
-  apply lim.congr
-  intro n
-  simp only [pow_zero,one_mul,← Real.exp_nat_mul]
-  congr 1; ring
-
-theorem partitioned (a : Rates) (P r e ξ μ u g ε : ℝ) (p1 : P ≤ 1) (r0 : 0 < r) (r1 : r < 1)
-    (capacity : r/2 < P) (cap : e ≤ r+(P-r/2)*r/256) (ξ0 : 0 < ξ) (e1 : e ≤ 1)
-    (μ1 : μ ≤ 1) (u0 : 0 < u) (u1 : u ≤ 1) (g0 : 0 < g) (g1 : g ≤ 1) (ε0 : 0 < ε)
-    (v : Valid a μ u ξ) (room : a.surplus+2*(a.absorber+a.middle) < e/2) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ), (∀ w, 0 ≤ ρ w) →
-      ∀ (V : Ω → Host n → Bool) (C : Ω → Fin n → Bool) (f b d : Ω → Field n),
-      HasLaw ρ V (fun _ => P) → HasLaw ρ C (fun _ => r) →
-      HasLaw ρ f (rates g u) → HasLaw ρ b (rates a.middle u) → HasLaw ρ d (rates a.absorber u) →
-      (∀ w, Disjoint (bitSet (V w)) (verts (f w))) → (∀ w, Disjoint (bitSet (C w)) (rainbowPool (f w))) →
-      (∀ w, Disjoint (bitSet (V w) ∪ verts (f w)) (verts (b w))) →
-      (∀ w, Disjoint (bitSet (V w) ∪ verts (f w) ∪ verts (b w)) (verts (d w))) →
-      (∀ w, Disjoint (bitSet (C w) ∪ rainbowPool (f w)) (rainbowPool (b w) ∪ rainbowPool (d w))) →
-      (∀ w, Disjoint (rainbowPool (b w)) (rainbowPool (d w))) →
-      prob ρ (fun w => ¬Exact hn (bitSet (V w) ∪ verts (f w) ∪ verts (b w) ∪ verts (d w))
-        (bitSet (C w) ∪ rainbowPool (f w) ∪ rainbowPool (b w) ∪ rainbowPool (d w)) e ξ) < ε := by
-  have small : 0 < ε/5 := by positivity
-  have α1 : a.absorber ≤ 1 := by linarith [v.free,v.bpos]
-  have β1 : a.middle ≤ 1 := by linarith [v.free,v.apos]
-  filter_upwards [realize a P r e ξ μ u ξ0 e1 v room cap,
-    cyclic_almost_cover P r g u a.surplus (ε/5) p1 r0 r1 capacity g0 g1 u0 u1 v.surplus0 small,
-    cyclic_absorber_whp v.apos u0 α1 u1 small,
-    (KotzigDegrees.degrees_rate v.bpos u0).eventually_lt_const small,
-    (decay a.middle v.bpos).eventually_lt_const small,eventually_ge_atTop 1] with n ready matchable absorb degree tiny hn'
-  intro hn Ω _ ρ nn V C f b d vl cl fl bl dl vdis cdis db dd cp bsep
-  let M (w : Ω) := Matchable hn (bitSet (V w) ∪ verts (f w)) (bitSet (C w) ∪ rainbowPool (f w))
-    r ((P-r/2)*r/256) a.surplus
-  let G (w : Field n) := ∀ x, a.middle*u*n ≤ ((KotzigDegrees.available (nd n hn) w x).card:ℝ)
-  let L (w : Field n) := a.middle*n/4 ≤ ((rainbowPool w).card:ℝ)
-  let H (w : Field n) := ((rainbowPool w).card:ℝ) ≤ 2*a.middle*n
-  let Q := ⌊2*a.middle*n⌋₊
-  let A := Good (nd n hn) a.absorber Q
-  have nr : 1 ≤ (n:ℝ) := by exact_mod_cast hn'
-  have mm := matchable hn ρ nn V C f vl cl fl vdis cdis
-  change (n:ℝ)*prob ρ (fun w => ¬M w) < ε/5 at mm
-  have m' : prob ρ (fun w => ¬M w) < ε/5 := by
-    nlinarith [mul_nonneg (sub_nonneg.mpr nr) (nonneg_prob ρ nn (fun w => ¬M w))]
-  have dg := KotzigDegrees.degrees_failure (nd n hn) (nd_two hn) a.middle u v.bpos.le u0.le β1 u1
-  have dg' : prob ρ (fun w => ¬G (b w)) < ε/5 := by
-    rw [bl (fun z => ¬G z)]
-    simp only [G,not_forall,not_le]
-    simp only [Fintype.card_fin] at dg
-    apply dg.trans_lt
-    push_cast at *
-    nlinarith [mul_nonneg (sub_nonneg.mpr nr) (mul_nonneg (show 0 ≤ 2*(n:ℝ)+1 by positivity)
-      (show 0 ≤ 2*Real.exp (-(a.middle*u*n)/8) by positivity))]
-  have sz := size_tails (K:=Fin n) (V:=Host n) a.middle u v.bpos.le u0.le β1 u1
-  simp only [Fintype.card_fin] at sz
-  have lo : prob ρ (fun w => ¬L (b w)) < ε/5 := by
-    rw [bl (fun z => ¬L z)]; simpa [L] using sz.1.trans_lt tiny
-  have hi : prob ρ (fun w => ¬H (b w)) < ε/5 := by
-    rw [bl (fun z => ¬H z)]; simpa [H] using sz.2.trans_lt tiny
-  have qU : (Q:ℝ) ≤ 2*a.middle*n := Nat.floor_le (by have := v.bpos; positivity)
-  have aa : prob ρ (fun w => ¬A (d w)) < ε/5 := by
-    rw [dl (fun z => ¬A z)]
-    apply absorb hn
-    linarith [mul_le_mul_of_nonneg_right v.switches (Nat.cast_nonneg (α:=ℝ) n)]
-  apply lt_of_le_of_lt (combine ρ nn M (fun w => G (b w)) (fun w => L (b w)) (fun w => H (b w))
-    (fun w => A (d w)) _ (fun w => ready hn _ _ _ _ (db w) (dd w) (cp w) (bsep w))) _
-  linarith
-
 end KotzigExactProbability
 end
 
-
--- Source module: KotzigCaseAFinishing
 section
-/- # The fixed-density cyclic Case A finishing lemma
 
-Montgomery–Pokrovskiy–Sudakov, Lemma 2.6, on the near-distance colouring.
-Only the small vertex and colour fields have a joint product marginal.
-Every admissible pair and exact palette can be chosen after seeing all four
-fields. A single enlarged probability space supplies the auxiliary masks. -/
 namespace KotzigCaseAFinishing
 open Finset Filter KotzigCoupling KotzigFinishingLaw KotzigReservoir KotzigCyclicPrescribed
   KotzigExactParameters KotzigExactRequest KotzigTripleSplit
 
-private theorem parts {J : Type*} [DecidableEq J] (M R F B D : Finset J)
-    (apart : Disjoint M R) (all : F ∪ B ∪ D = R) (fb : Disjoint F B) (fd : Disjoint (F ∪ B) D) :
-    Disjoint M F ∧ Disjoint (M ∪ F) B ∧ Disjoint (M ∪ F ∪ B) D ∧
-      Disjoint (M ∪ F) (B ∪ D) ∧ Disjoint B D ∧ M ∪ F ∪ B ∪ D = M ∪ R := by
-  rw [← all] at apart ⊢
-  simp only [disjoint_union_left,disjoint_union_right] at apart fd ⊢
-  simp only [union_assoc]
-  tauto
-
-/- For fixed rates P, r, e with r/2 < P and e within the surplus-matching
-capacity, the exact-palette conclusion holds with probability tending to one.
-The source size may take any integer value between en/2 and en. -/
-theorem cyclic_finishing (P r e μ ξ ε : ℝ) (p1 : P ≤ 1) (r0 : 0 < r) (r1 : r < 1)
-    (capacity : r/2 < P) (cap : e ≤ r+(P-r/2)*r/256) (e0 : 0 < e) (e1 : e ≤ 1)
-    (μ0 : 0 < μ) (μ1 : μ ≤ 1) (ξ0 : 0 < ξ) (ε0 : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ), (∀ w, 0 ≤ ρ w) →
-      ∀ (V : Ω → Host n → Bool) (C : Ω → Fin n → Bool) (W : Ω → Field n),
-      HasLaw ρ V (fun _ => P) → HasLaw ρ C (fun _ => r) → HasLaw ρ W (rates μ μ) →
-      (∀ w, Disjoint (bitSet (V w)) (verts (W w))) →
-      (∀ w, Disjoint (bitSet (C w)) (rainbowPool (W w))) →
-      prob ρ (fun w => ¬Exact hn (bitSet (V w) ∪ verts (W w)) (bitSet (C w) ∪ rainbowPool (W w)) e ξ) < ε := by
-  let u := μ/3
-  have u0 : 0 < u := by dsimp [u]; positivity
-  have u1 : u ≤ 1 := by dsimp [u]; linarith
-  obtain ⟨a,v,room⟩ := choose μ u ξ e μ0 u0 u1 ξ0 e0
-  let g := μ-a.absorber-a.middle
-  have g0 : 0 < g := by dsimp [g]; linarith [v.free]
-  have g1 : g ≤ 1 := by dsimp [g]; linarith [v.apos,v.bpos]
-  filter_upwards [KotzigExactProbability.partitioned a P r e ξ μ u g ε p1 r0 r1 capacity cap ξ0 e1
-    μ1 u0 u1 g0 g1 ε0 v room] with n finish
-  intro hn Ω _ ρ nn V C W vl cl wl vd cd
-  let J := Fin n ⊕ Host n
-  let Ω' := World Ω J
-  obtain ⟨ρ',f,b,d,nn',marg,fl,bl,dl,ps⟩ :=
-    KotzigTripleSplit.split ρ nn W (rates μ μ) (rates g u) (rates a.middle u) (rates a.absorber u)
-    (fun i => by cases i <;> first | exact g0 | exact u0)
-    (fun i => by cases i <;> first | exact v.bpos.le | exact u0.le)
-    (fun i => by cases i <;> first | exact v.apos.le | exact u0.le)
-    (fun i => by
-      cases i with
-      | inl _ => change (μ-a.absorber-a.middle)+a.middle+a.absorber = μ; ring
-      | inr _ => change μ/3+μ/3+μ/3 = μ; ring) wl
-  let V' (w : Ω') := V w.1.1
-  let C' (w : Ω') := C w.1.1
-  have v' : HasLaw ρ' V' (fun _ => P) := fun E => (marg (fun w => E (V w))).trans (vl E)
-  have c' : HasLaw ρ' C' (fun _ => r) := fun E => (marg (fun w => E (C w))).trans (cl E)
-  have pv (w : Ω') := project (ps w) (Sum.inr : Host n → J)
-  have pc (w : Ω') := project (ps w) (Sum.inl : Fin n → J)
-  have vv (w : Ω') := parts (bitSet (V' w)) (verts (W w.1.1)) (verts (f w)) (verts (b w)) (verts (d w))
-    (vd _) (pv w).1 (pv w).2.1 (pv w).2.2
-  have cc (w : Ω') := parts (bitSet (C' w)) (rainbowPool (W w.1.1))
-    (rainbowPool (f w)) (rainbowPool (b w)) (rainbowPool (d w))
-    (cd _) (pc w).1 (pc w).2.1 (pc w).2.2
-  have h := finish hn ρ' nn' V' C' f b d v' c' fl bl dl (fun w => (vv w).1) (fun w => (cc w).1)
-    (fun w => (vv w).2.1) (fun w => (vv w).2.2.1) (fun w => (cc w).2.2.2.1) (fun w => (cc w).2.2.2.2.1)
-  let fail (w : Ω) := ¬Exact hn (bitSet (V w) ∪ verts (W w)) (bitSet (C w) ∪ rainbowPool (W w)) e ξ
-  change prob ρ fail < ε
-  rw [← marg fail]
-  apply lt_of_le_of_lt (prob_mono ρ' nn' ?_) h
-  intro w bad good
-  apply bad
-  rw [(vv w).2.2.2.2.2,(cc w).2.2.2.2.2] at good
-  exact good
-
-/- In the notation of Lemma 2.6, take e ≤ P/2 and 0 < η ≤ P/4096.
-Then r=(1-η)e has sufficient capacity. The exact-size en case is included
-in the stronger interval of source sizes in Exact. -/
-theorem lemma_2_6 (P e η μ ξ ε : ℝ) (p1 : P ≤ 1) (e0 : 0 < e) (ep : e ≤ P/2)
-    (η0 : 0 < η) (ηp : η ≤ P/4096) (μ0 : 0 < μ) (μ1 : μ ≤ 1) (ξ0 : 0 < ξ) (ε0 : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ), (∀ w, 0 ≤ ρ w) →
-      ∀ (V : Ω → Host n → Bool) (C : Ω → Fin n → Bool) (W : Ω → Field n),
-      HasLaw ρ V (fun _ => P) → HasLaw ρ C (fun _ => (1-η)*e) → HasLaw ρ W (rates μ μ) →
-      (∀ w, Disjoint (bitSet (V w)) (verts (W w))) →
-      (∀ w, Disjoint (bitSet (C w)) (rainbowPool (W w))) →
-      prob ρ (fun w => ¬Exact hn (bitSet (V w) ∪ verts (W w)) (bitSet (C w) ∪ rainbowPool (W w)) e ξ) < ε := by
-  let r := (1-η)*e
-  have pos : 0 < P := by linarith
-  have half : e/2 ≤ r := by dsimp [r]; nlinarith [mul_nonneg (show 0 ≤ 1/2-η by linarith) e0.le]
-  have re : r ≤ e := by dsimp [r]; nlinarith [mul_nonneg η0.le e0.le]
-  have gap : P/2 ≤ P-r/2 := by linarith
-  have prod := mul_le_mul gap half (show 0 ≤ e/2 by positivity) (by linarith : 0 ≤ P-r/2)
-  have cap : e ≤ r+(P-r/2)*r/256 := by
-    have z := mul_le_mul_of_nonneg_right ηp e0.le
-    have eq : e-r = η*e := by dsimp [r]; ring
-    nlinarith [mul_nonneg pos.le e0.le]
-  exact cyclic_finishing P r e μ ξ ε p1 (by linarith) (by linarith) (by linarith) cap e0 (by linarith)
-    μ0 μ1 ξ0 ε0
-
 end KotzigCaseAFinishing
 end
 
-
--- Source module: KotzigConditionalRepletion
 section
-/- # Retaining repletion for anchors chosen before one fresh mask
-The anchors and target reservoir can have arbitrary dependence on the original
-outcome. The conditional bound is uniform and is averaged only after the mask
-is drawn. This is the thinning used between MPS Theorems 2.5 and 2.6. -/
+
 namespace KotzigConditionalRepletion
 open Finset Filter KotzigReservoir KotzigRandomSwitcher KotzigCyclicPrescribed KotzigCoupling
   KotzigFinishingLaw KotzigThinning
@@ -13701,7 +11503,6 @@ open Finset Filter KotzigReservoir KotzigRandomSwitcher KotzigCyclicPrescribed K
 def Replete {n : ℕ} (hn : 0 < n) (X Z : Finset (Host n)) (s : ℝ) : Prop :=
   ∀ d, s ≤ ((edges (nd n hn) X Z d).card:ℝ)
 
-/- Explicit finite probability bound, including the union over all n colours. -/
 theorem loss {n : ℕ} (hn : 0 < n) (X Z : Finset (Host n)) (s p t x : ℝ)
     (p0 : 0 ≤ p) (p1 : p ≤ 1) (t0 : 0 ≤ t) (t4 : t*4 ≤ 1) (rich : Replete hn X Z s) :
     prob (bitMass p) (fun w => ¬Replete hn X (Z ∩ bitSet w) (p*s-x)) ≤
@@ -13730,41 +11531,6 @@ theorem loss {n : ℕ} (hn : 0 < n) (X Z : Finset (Host n)) (s p t x : ℝ)
     (fun d _ => one d)
   simpa [prob,Replete,bad,lt_sub_iff_add_lt] using uni
 
-/- An independent p-sample of the original target retains at least half
-the expected linear lower bound, uniformly over the original pair. -/
-theorem fraction (p ξ ε : ℝ) (p0 : 0 < p) (p1 : p ≤ 1) (ξ0 : 0 < ξ) (ε0 : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ X Z : Finset (Host n), Replete hn X Z (ξ*n) →
-      prob (bitMass p) (fun w => ¬Replete hn X (Z ∩ bitSet w) ((p*ξ/2)*n)) < ε := by
-  let t := min (1/4:ℝ) ((p*ξ)/192)
-  have t0 : 0 < t := lt_min (by norm_num) (by positivity)
-  have t4 : t*4 ≤ 1 := by have := min_le_left (1/4:ℝ) ((p*ξ)/192); dsimp [t]; linarith
-  have ts : 192*t ≤ p*ξ := by have := min_le_right (1/4:ℝ) ((p*ξ)/192); dsimp [t]; linarith
-  let q := Real.exp (-t*(p*ξ)/4)
-  have q1 : q < 1 := Real.exp_lt_one_iff.mpr (by nlinarith [mul_pos t0 (mul_pos p0 ξ0)])
-  have lim := (tendsto_pow_const_mul_const_pow_of_lt_one 1 (Real.exp_pos (-t*(p*ξ)/4)).le q1).const_mul (2:ℝ)
-  simp only [mul_zero,pow_one] at lim
-  filter_upwards [lim.eventually_lt_const ε0,eventually_ge_atTop 1] with n small hn
-  intro pos X Z rep
-  have eq : p*(ξ*n)-(p*ξ)*n/2 = (p*ξ/2)*n := by ring
-  have h := loss pos X Z (ξ*n) p t ((p*ξ)*n/2) p0.le p1 t0.le t4 rep
-  rw [eq] at h
-  apply h.trans_lt
-  have nn : 1 ≤ (n:ℝ) := by exact_mod_cast hn
-  have expSmall : Real.exp ((2*(n:ℝ)+1)*(t*4)^2-t*((p*ξ)*n/2)) ≤ q^n := by
-    rw [show q^n = Real.exp (n*(-t*(p*ξ)/4)) by rw [Real.exp_nat_mul]]
-    apply Real.exp_le_exp.mpr
-    nlinarith [mul_nonneg (show 0 ≤ (n:ℝ)-1 by linarith) (sq_nonneg t),
-      mul_nonneg (mul_nonneg t0.le (sub_nonneg.mpr ts)) (Nat.cast_nonneg (α:=ℝ) n)]
-  linarith [mul_le_mul_of_nonneg_left expSmall (Nat.cast_nonneg (α:=ℝ) n)]
-
-/- At fixed repletion density, an independent half-sample retains a quarter
-of the original lower bound with failure tending to zero, uniformly in X,Z. -/
-theorem half (ξ ε : ℝ) (ξ0 : 0 < ξ) (ε0 : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ X Z : Finset (Host n), Replete hn X Z (ξ*n) →
-      prob (bitMass (1/2)) (fun w => ¬Replete hn X (Z ∩ bitSet w) ((ξ/4)*n)) < ε := by
-  simpa only [show (1/2:ℝ)*ξ/2 = ξ/4 by ring] using fraction (1/2) ξ ε (by norm_num) (by norm_num) ξ0 ε0
-
-/- Projection of independent vertex and colour masks onto the vertex mask. -/
 theorem project_mask {K V : Type*} [Fintype K] [Fintype V] [DecidableEq K] [DecidableEq V] (p : ℝ) (E : (V → Bool) → Prop) :
     prob (bitMass (A:=K ⊕ V) p) (fun w => E (fun v => w (.inr v))) = prob (bitMass p) E := by
   classical
@@ -13782,7 +11548,6 @@ theorem project_mask {K V : Type*} [Fintype K] [Fintype V] [DecidableEq K] [Deci
   simp at norm
   rw [norm,one_mul]
 
-/- Average a uniform conditional estimate over an arbitrary initial coupling. -/
 theorem average {Ω A : Type*} [Fintype Ω] [Fintype A] [DecidableEq A] (ρ : Ω → ℝ) (nn : ∀ w, 0 ≤ ρ w)
     (norm : ∑ w, ρ w = 1) (p : ℝ) (E : Ω → (A → Bool) → Prop) (b : ℝ)
     (cond : ∀ w, prob (bitMass p) (E w) ≤ b) :
@@ -13805,13 +11570,8 @@ theorem average {Ω A : Type*} [Fintype Ω] [Fintype A] [DecidableEq A] (ρ : Ω
 end KotzigConditionalRepletion
 end
 
-
--- Source module: KotzigCoreCompletion
 section
-/- # The Case A matching after a random core embedding
-The core, its anchors, and its unused colours may all depend on the entire
-original sample. A fresh mask splits the small vertex pool so the repletion
-and exact-palette requirements can hold on the same outcome. -/
+
 namespace KotzigCoreCompletion
 open Finset Filter KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigCyclicPrescribed
   KotzigExactRequest KotzigThinning KotzigConditionalRepletion KotzigDistributive KotzigRandomSwitcher
@@ -13825,107 +11585,15 @@ structure Ready {n : ℕ} (hn : 0 < n) (V X : Finset (Host n)) (C G : Finset (Fi
   high : (X.card:ℝ) ≤ e*n
   rich : Replete hn X (verts W) (ξ*n)
 
-private theorem union {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ) (nn : ∀ w, 0 ≤ ρ w)
-    (A B C : Ω → Prop) (imp : ∀ w, A w → B w ∨ C w) : prob ρ A ≤ prob ρ B+prob ρ C := by
-  classical
-  unfold prob
-  rw [← sum_add_distrib]
-  apply sum_le_sum
-  intro w _
-  have point := imp w
-  by_cases a : A w <;> by_cases b : B w <;> by_cases c : C w <;> simp_all
-
-/- The probability of having a ready core and nevertheless being unable to
-match its prescribed anchors to the remaining colours tends to zero. This
-does not assume that the core or its unused colours are independent of W. -/
-theorem completion (P e η μ ξ ε : ℝ) (p1 : P ≤ 1) (e0 : 0 < e) (ep : e ≤ P/2)
-    (η0 : 0 < η) (ηp : η ≤ P/4096) (μ0 : 0 < μ) (μ1 : μ ≤ 1) (ξ0 : 0 < ξ) (ε0 : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ), (∀ w, 0 ≤ ρ w) →
-      ∀ (V : Ω → Host n → Bool) (C : Ω → Fin n → Bool) (W : Ω → Field n),
-      HasLaw ρ V (fun _ => P) → HasLaw ρ C (fun _ => (1-η)*e) → HasLaw ρ W (rates μ μ) →
-      (∀ w, Disjoint (bitSet (V w)) (verts (W w))) →
-      (∀ w, Disjoint (bitSet (C w)) (rainbowPool (W w))) →
-      ∀ (X : Ω → Finset (Host n)) (G : Ω → Finset (Fin n)),
-      prob ρ (fun w => Ready hn (bitSet (V w)) (X w) (bitSet (C w)) (G w) (W w) e ξ ∧
-        ¬∃ M, Covers (nd n hn) M (X w) (bitSet (V w) ∪ verts (W w)) (G w)) < ε := by
-  have hε : 0 < ε/3 := by positivity
-  filter_upwards [KotzigCaseAFinishing.lemma_2_6 P e η (μ/2) (ξ/4) (ε/3) p1 e0 ep η0 ηp
-    (by positivity) (by linarith) (by positivity) hε,half ξ (ε/3) ξ0 hε] with n finish retain
-  intro hn Ω _ ρ nn V C W vl cl wl vd cd X G
-  classical
-  let rate (_ : Fin n ⊕ Host n) := (1/2:ℝ)
-  let ρ' := extend ρ rate
-  let S (w : Ω × Field n) := masked false (W w.1) w.2
-  let Z (w : Ω × Field n) := verts (W w.1) ∩ bitSet (fun i => w.2 (.inr i))
-  have nn' (w) : 0 ≤ ρ' w := mul_nonneg (nn _) (weight_nonneg rate (by intro; norm_num [rate]) (by intro; norm_num [rate]) _)
-  have law : HasLaw ρ' S (rates (μ/2) (μ/2)) := by
-    have h := thin_law ρ W (rates μ μ) rate wl false
-    have eq : (fun i : Fin n ⊕ Host n => rates μ μ i * (1-rate i)) = rates (μ/2) (μ/2) := by
-      funext i; cases i <;> simp [rates,rate] <;> ring
-    simpa only [Bool.false_eq_true,↓reduceIte,eq] using h
-  have sv (w : Ω × Field n) : verts (S w) ⊆ verts (W w.1) := by
-    intro i hi; exact mem_filter.mpr ⟨mem_univ _,(Bool.and_eq_true_iff.mp (mem_filter.mp hi).2).1⟩
-  have sc (w : Ω × Field n) : rainbowPool (S w) ⊆ rainbowPool (W w.1) := by
-    intro i hi; exact mem_filter.mpr ⟨mem_univ _,(Bool.and_eq_true_iff.mp (mem_filter.mp hi).2).1⟩
-  have sep (w : Ω × Field n) : Disjoint (Z w) (verts (S w)) := by
-    apply disjoint_left.mpr
-    intro i z s
-    have m := (mem_filter.mp (mem_inter.mp z).2).2
-    have neg := (Bool.and_eq_true_iff.mp (mem_filter.mp s).2).2
-    change w.2 (.inr i) = true at m
-    simp [m] at neg
-  let Bad (w : Ω × Field n) := ¬Exact hn (bitSet (V w.1) ∪ verts (S w)) (bitSet (C w.1) ∪ rainbowPool (S w)) e (ξ/4)
-  have bf : prob ρ' Bad < ε/3 := finish hn ρ' nn' _ _ S (lift_law ρ rate V _ vl) (lift_law ρ rate C _ cl)
-    law (fun w => (vd _).mono_right (sv w)) (fun w => (cd _).mono_right (sc w))
-  let R (w : Ω) := Ready hn (bitSet (V w)) (X w) (bitSet (C w)) (G w) (W w) e ξ
-  let Lost (w : Ω × Field n) := R w.1 ∧ ¬Replete hn (X w.1) (Z w) ((ξ/4)*n)
-  have norm : ∑ w, ρ w = 1 := by
-    have eq := vl (fun _ => True)
-    have norm' : (∑ z : Host n → Bool, bitMass P z) = 1 := by
-      simpa using bit_cylinders (A:=Host n) P ∅
-    exact (by simpa [prob,mass,weight,bitMass] using eq : (∑ w, ρ w) = ∑ z : Host n → Bool, bitMass P z).trans norm'
-  have badLoss : prob ρ' Lost ≤ ε/3 := by
-    apply average ρ nn norm (1/2) (fun w m => Lost (w,m)) (ε/3)
-    intro w
-    by_cases ok : R w
-    · change prob (bitMass (1/2)) (fun m : Field n => R w ∧
-        ¬Replete hn (X w) (verts (W w) ∩ bitSet (fun i => m (.inr i))) ((ξ/4)*n)) ≤ _
-      simp only [ok,true_and]
-      exact (project_mask (K:=Fin n) (1/2) (fun z => ¬Replete hn (X w) (verts (W w) ∩ bitSet z) ((ξ/4)*n))).le.trans
-        (retain hn _ _ ok.rich).le
-    · simpa [prob,Lost,ok] using hε.le
-  let Fail (w : Ω) := R w ∧ ¬∃ M, Covers (nd n hn) M (X w) (bitSet (V w) ∪ verts (W w)) (G w)
-  change prob ρ Fail < ε
-  rw [← marginal ρ rate Fail]
-  have inclusion (w : Ω × Field n) (bad : Fail w.1) : Bad w ∨ Lost w := by
-    by_contra! no
-    have good : Exact hn _ _ e (ξ/4) := not_not.mp no.1
-    have rich : Replete hn (X w.1) (Z w) ((ξ/4)*n) := by
-      by_contra h; exact no.2 ⟨bad.1,h⟩
-    have zsub : Z w ⊆ verts (W w.1) := inter_subset_left
-    have small : bitSet (V w.1) ∪ verts (S w) ⊆ bitSet (V w.1) ∪ verts (W w.1) := union_subset_union Subset.rfl (sv w)
-    obtain ⟨M,h⟩ := good (X w.1) (Z w) (G w.1) (bad.1.clean.mono_right small)
-      (disjoint_union_right.mpr ⟨(vd _).symm.mono_left zsub,sep w⟩)
-      (bad.1.clean.mono_right (zsub.trans subset_union_right))
-      ((union_subset_union Subset.rfl (sc w)).trans bad.1.reserve) bad.1.size bad.1.low bad.1.high rich
-    exact bad.2 ⟨M,{h with targets := h.targets.trans (union_subset small (zsub.trans subset_union_right))}⟩
-  exact (union ρ' nn' _ Bad Lost inclusion).trans_lt (by linarith)
-
 end KotzigCoreCompletion
 end
 
-
--- Source module: KotzigCoreLeaves
 section
-/- # Extending a rainbow core by a matching of deleted leaves
-The leaf at index l is attached to the distinct core vertex parent l. A
-matching saturating the anchor images gives an embedding of the whole tree.
-The final conclusion uses the signed-difference equality of the catalogue. -/
+
 namespace KotzigCoreLeaves
 open Finset KotzigCyclicPrescribed KotzigRandomSwitcher KotzigDistributive
 variable {I L V K : Type*} [Fintype I] [Fintype L] [DecidableEq V] [DecidableEq K]
 
-/- Adjacency after attaching a single leaf at each specified parent. -/
 inductive Attached (R : I → I → Prop) (parent : L → I) : I ⊕ L → I ⊕ L → Prop
   | core {i j} (h : R i j) : Attached R parent (.inl i) (.inl j)
   | leaf (l) : Attached R parent (.inl (parent l)) (.inr l)
@@ -13956,8 +11624,7 @@ private theorem assign (c : V → V → K) (anchor : L ↪ V) (T : Finset V) (G 
     exact anchor.injective (congrArg Prod.fst (h.colour_inj (hf k) (hf l) eq))
 
 omit [Fintype L] [DecidableEq K] in
-/- Assemble the extended graph from a supplied leaf assignment. Several
-leaves may share their parent, as in a star forest. -/
+
 theorem from_leaves (c : V → V → K) (sym : ∀ u v, c u v = c v u) (f : I ↪ V) (parent : L → I)
     (R : I → I → Prop) (old : Rainbow c f R) (T : Finset V) (G : Finset K)
     (freshV : Disjoint (univ.image f) T) (freshC : ∀ i j, R i j → c (f i) (f j) ∉ G)
@@ -14000,7 +11667,6 @@ theorem from_leaves (c : V → V → K) (sym : ∀ u v, c u v = c v u) (f : I �
     | leaf j => have same := inj ((sym _ (l i)).trans eq); subst j; simp
     | reverse j => have same := inj (((sym _ (l i)).trans eq).trans (sym (l j) _)); subst j; simp
 
-/- Attach all deleted leaves at once, using only new targets and colours. -/
 theorem extend_with_resources (c : V → V → K) (sym : ∀ u v, c u v = c v u) (f : I ↪ V) (parent : L ↪ I)
     (R : I → I → Prop) (old : Rainbow c f R) (T : Finset V) (G : Finset K)
     (freshV : Disjoint (univ.image f) T) (freshC : ∀ i j, R i j → c (f i) (f j) ∉ G)
@@ -14010,7 +11676,6 @@ theorem extend_with_resources (c : V → V → K) (sym : ∀ u v, c u v = c v u)
   obtain ⟨l,position,col,inj⟩ := assign c (parent.trans f) T G h
   exact from_leaves c sym f parent R old T G freshV freshC l position col inj
 
-/- Attach all deleted leaves at once, using only new targets and colours. -/
 theorem extend (c : V → V → K) (sym : ∀ u v, c u v = c v u) (f : I ↪ V) (parent : L ↪ I)
     (R : I → I → Prop) (old : Rainbow c f R) (T : Finset V) (G : Finset K)
     (freshV : Disjoint (univ.image f) T) (freshC : ∀ i j, R i j → c (f i) (f j) ∉ G)
@@ -14019,7 +11684,6 @@ theorem extend (c : V → V → K) (sym : ∀ u v, c u v = c v u) (f : I ↪ V) 
   obtain ⟨g,fixed,rainbow,_,_⟩ := extend_with_resources c sym f parent R old T G freshV freshC h
   exact ⟨g,fixed,rainbow⟩
 
-/- Either orientation of a cyclic difference determines the same ND colour. -/
 theorem colour_of_difference {n : ℕ} (hn : 0 < n) {u v x y : Host n} (uv : u ≠ v) (xy : x ≠ y)
     (eq : u-v = x-y ∨ u-v = y-x) : nd n hn u v = nd n hn x y := by
   let d := nd n hn u v
@@ -14037,7 +11701,6 @@ theorem colour_of_difference {n : ℕ} (hn : 0 < n) {u v x y : Host n} (uv : u �
   · left; calc y = x+(y-x) := by abel
                _ = _ := by rw [← h,e]; abel
 
-/- The direct signed-difference conclusion, as used by the open Case A leaf. -/
 theorem signed {n : ℕ} (hn : 0 < n) {A : Type*} (g : A ↪ Host n) (R : A → A → Prop)
     (loopless : ∀ x, ¬R x x) (rainbow : Rainbow (nd n hn) g R) {u v x y : A}
     (uv : R u v) (xy : R x y) (eq : g u-g v = g x-g y ∨ g u-g v = g y-g x) :
@@ -14049,21 +11712,14 @@ theorem signed {n : ℕ} (hn : 0 < n) {A : Type*} (g : A ↪ Host n) (R : A → 
 end KotzigCoreLeaves
 end
 
-
--- Source module: KotzigLeafPeeling
 section
-/- # Peeling batches of leaves without removing designated vertices
-Each step removes one leaf at each eligible parent. The recorded operations
-can be reversed as actual matchings, even when the input is a forest. -/
+
 namespace KotzigLeafPeeling
 open Finset SimpleGraph KotzigCoreLeaves
 variable {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A)
 
-/- x is a leaf in the induced graph on S with its unique neighbour y. -/
 def At (S : Finset A) (x y : A) := x ∈ S ∧ y ∈ S ∧ G.Adj x y ∧ ∀ z ∈ S, G.Adj x z → z=y
 
-/- A parent of an unprotected leaf, itself of degree other than one.
-This excludes the two ends of isolated single-edge components. -/
 noncomputable def centers (S keep : Finset A) := by
   classical exact S.filter (fun y => (¬∃ z, At G S y z) ∧ ∃ x ∉ keep, At G S x y)
 
@@ -14092,14 +11748,11 @@ theorem select (S keep : Finset A) :
   · intro x; exact eq x ▸ adj (j x)
   · apply Finset.disjoint_left.mpr; rintro x old h; obtain ⟨k,_,rfl⟩ := mem_image.mp h; exact fresh k old
 
-/- The chain is read from the residual forest up to the original forest. -/
 inductive Restores (keep : Finset A) : ℕ → Finset A → Finset A → Prop
   | nil (S) : Restores keep 0 S S
   | step {k R S Q} (previous : Restores keep k R (S \ Q))
       (batch : Batch G S Q) (clean : Disjoint keep Q) : Restores keep (k+1) R S
 
-/- Peel as long as at least h parents are available. Every designated
-vertex stays in the residual forest, and k layers remove at least kh vertices. -/
 theorem peel (S keep : Finset A) (h : ℕ) (h0 : 0 < h) :
     ∃ R k, R ⊆ S ∧ keep ∩ S ⊆ R ∧ Restores G keep k R S ∧
       (centers G R keep).card < h ∧ R.card+k*h ≤ S.card := by
@@ -14121,15 +11774,12 @@ theorem peel (S keep : Finset A) (h : ℕ) (h0 : 0 < h) :
 end KotzigLeafPeeling
 end
 
-
--- Source module: KotzigPeelingGraph
 section
-/- # Graph structure of a leaf-peeling step -/
+
 namespace KotzigPeelingGraph
 open Finset SimpleGraph KotzigLeafPeeling KotzigCoreLeaves
 variable {A : Type*} [DecidableEq A] {G : SimpleGraph A} {S Q : Finset A}
 
-/- Reversing a batch of leaves is a star attachment at the prescribed parents. -/
 theorem attach_any (sub : Q ⊆ S) (parent : Q → (S \ Q : Finset A)) (leaf : ∀ x : Q, At G S x.val (parent x).val) :
     ∃ e : ((S \ Q : Finset A) ⊕ Q) ≃ S,
       (∀ x, (e (.inl x)).val=x.val) ∧ (∀ x, (e (.inr x)).val=x.val) ∧
@@ -14169,8 +11819,6 @@ theorem attach_any (sub : Q ⊆ S) (parent : Q → (S \ Q : Finset A)) (leaf : �
     | leaf j => exact (leaf j).2.2.1.symm
     | reverse j => exact (leaf j).2.2.1
 
-/- Reversing a recorded step is exactly a leaf matching on the induced
-graph, with the natural identifications of old and new vertices. -/
 theorem attached (h : Batch G S Q) :
     ∃ (parent : Q ↪ (S \ Q : Finset A)) (e : ((S \ Q : Finset A) ⊕ Q) ≃ S),
       (∀ x, (e (.inl x)).val=x.val) ∧ (∀ x, (e (.inr x)).val=x.val) ∧
@@ -14188,8 +11836,6 @@ private theorem map_reach {U V : Type*} {K : SimpleGraph U} {H : SimpleGraph V} 
     · exact eq ▸ ih
     · exact edge.reachable.trans ih
 
-/- A batch can be removed without disconnecting the residual induced
-graph. The same conclusion applies when the batch is empty. -/
 theorem connected_any (sub : Q ⊆ S) (parent : Q → (S \ Q : Finset A)) (leaf : ∀ x : Q, At G S x.val (parent x).val) (original : (G.induce (S : Set A)).Connected) :
     (G.induce ((S \ Q : Finset A) : Set A)).Connected := by
   classical
@@ -14224,12 +11870,8 @@ theorem residual_connected {keep R : Finset A} {k : ℕ} (chain : Restores G kee
 end KotzigPeelingGraph
 end
 
-
--- Source module: KotzigStarPruning
 section
-/- # Removing large stars at the end of leaf peeling
-The remaining tree has few leaves. Designated vertices never have to be
-deleted. Each removed star has an explicit centre and at least d leaves. -/
+
 namespace KotzigStarPruning
 open Finset SimpleGraph KotzigLeafPeeling KotzigPeelingGraph
 variable {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A)
@@ -14298,8 +11940,6 @@ theorem remove (S keep : Finset A) (d : ℕ) :
   · intro u _ v _ ne; apply Finset.disjoint_left.mpr; intro x xu xv
     exact ne ((arm G xv).2.2.2.2 _ (arm G xu).2.2.1 (arm G xu).2.2.2.1)
 
-/- Explicit bound on leaves of the residual tree. The exempt set can be
-chosen before any of the peels and may contain leaves or centres. -/
 theorem few_outside (S keep : Finset A) (d : ℕ) (con : (G.induce (S : Set A)).Connected) (size : 2 < S.card) :
     let H := S \ cut G S keep d
     (G.induce (H : Set A)).Connected ∧ (leaves G H \ keep).card ≤ (d+1)*(centers G S keep).card := by
@@ -14344,29 +11984,10 @@ theorem few_outside (S keep : Finset A) (d : ℕ) (con : (G.induce (S : Set A)).
   change (leaves G H \ keep).card ≤ (d+1)*T.card
   rw [Nat.add_mul,Nat.one_mul,Nat.mul_comm d]; omega
 
-/- Total leaves, including the protected ones. -/
-theorem few (S keep : Finset A) (d : ℕ) (con : (G.induce (S : Set A)).Connected) (size : 2 < S.card) :
-    let H := S \ cut G S keep d
-    (G.induce (H : Set A)).Connected ∧ (leaves G H).card ≤ keep.card+(d+1)*(centers G S keep).card := by
-  classical
-  obtain ⟨connected,bound⟩ := few_outside G S keep d con size
-  refine ⟨connected,?_⟩
-  have total := card_sdiff_add_card_inter (leaves G (S \ cut G S keep d)) keep
-  have inside := card_le_card (inter_subset_right (s₁ := leaves G (S \ cut G S keep d)) (s₂ := keep))
-  omega
-
 end KotzigStarPruning
 end
 
-
--- Source module: KotzigPathComponents
 section
-/-
-Adapted from Ringel/TreeStructure.lean, walidelkersh/Ringel, revision
-7fc71bb1d1cfb2bccef85ccc17f2d5fbf1bc61a1. Licensed under the Apache
-License, Version 2.0 (see LICENSE). The imports and namespace here target
-the Left to Solve toolchain. These auxiliary proofs are prior work.
--/
 
 namespace KotzigPathComponents
 open SimpleGraph Finset
@@ -14398,7 +12019,7 @@ theorem exists_spanning_path_of_maxdeg_two {V : Type*} [Fintype V] [DecidableEq 
   rw [Walk.mem_support_iff_exists_getVert] at hyns
   obtain ⟨i, hyi, hil⟩ := hyns
   rcases Nat.eq_zero_or_pos i with hi0 | hipos
-  · -- `y = a` (start): prepend `x` to get a longer path, contradicting maximality.
+  ·
     subst hi0
     rw [p.getVert_zero] at hyi
     subst hyi
@@ -14407,7 +12028,7 @@ theorem exists_spanning_path_of_maxdeg_two {V : Type*} [Fintype V] [DecidableEq 
     simp only [Walk.length_cons] at this
     omega
   · rcases Nat.lt_or_ge i p.length with hilt | hige
-    · -- interior `0 < i < length`: `y` has two path-neighbours plus `x`, so `deg y ≥ 3`.
+    ·
       have h2 : (p.toSubgraph.neighborSet y).ncard = 2 := by
         have h := hp.ncard_neighborSet_toSubgraph_internal_eq_two (by omega : i ≠ 0) hilt
         rwa [hyi] at h
@@ -14425,7 +12046,7 @@ theorem exists_spanning_path_of_maxdeg_two {V : Type*} [Fintype V] [DecidableEq 
         rw [Set.ncard_eq_toFinset_card', Set.toFinset_card, card_neighborSet_eq_degree]
       have := hdeg y
       omega
-    · -- `i = length`, so `y = b` (end): append `x`, contradicting maximality.
+    ·
       have hlen : i = p.length := le_antisymm hil hige
       subst hlen
       rw [p.getVert_length] at hyi
@@ -14480,10 +12101,8 @@ theorem exists_component_path {V : Type*} [Fintype V] [DecidableEq V] (G : Simpl
 end KotzigPathComponents
 end
 
-
--- Source module: KotzigWalkBlocks
 section
-/- # Consecutive disjoint blocks in a family of vertex-disjoint paths -/
+
 namespace KotzigWalkBlocks
 open Finset SimpleGraph
 variable {A J : Type*} [Fintype J] {G : SimpleGraph A}
@@ -14492,8 +12111,6 @@ structure Blocks (G : SimpleGraph A) (m b : ℕ) where
   v : (Fin b × Fin m) ↪ A
   chain : ∀ i (s t : Fin m), s.val+1=t.val → G.Adj (v (i,s)) (v (i,t))
 
-/- Each path contributes floor(length/m) blocks of m vertices. Fewer
-than m positions per path are lost. Empty paths and components are allowed. -/
 theorem blocks (L : J → List A) (nd : ∀ j, (L j).Nodup) (chain : ∀ j, (L j).IsChain G.Adj)
     (separate : ∀ i j a, a ∈ L i → a ∈ L j → i=j) (m : ℕ) (m0 : 0 < m) :
     ∃ b, ∃ F : Blocks G m b, (∀ k, ∃ j, F.v k ∈ L j) ∧
@@ -14544,125 +12161,30 @@ theorem blocks (L : J → List A) (nd : ∀ j, (L j).Nodup) (chain : ∀ j, (L j
 end KotzigWalkBlocks
 end
 
-
--- Source module: KotzigComponentBoundary
 section
-/- # Counting path components after deleting prescribed tree vertices -/
+
 namespace KotzigComponentBoundary
 open Finset SimpleGraph
 variable {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A) [DecidableRel G.Adj]
 
-open Classical in
-/- Each component outside B consumes a distinct incidence at B. -/
-theorem component_bound (con : G.Connected) (B : Finset A) (b0 : B.Nonempty) :
-    Nat.card (G.induce (↑(univ \ B) : Set A)).ConnectedComponent ≤ ∑ v ∈ B, G.degree v := by
-  classical
-  let H := G.induce (↑(univ \ B) : Set A)
-  let hit (c : H.ConnectedComponent) (x : A) := ∃ h : x ∈ univ \ B, H.connectedComponentMk ⟨x,h⟩=c
-  have boundary (c : H.ConnectedComponent) : ∃ b ∈ B, ∃ x, G.Adj b x ∧ hit c x := by
-    obtain ⟨s,orig⟩ := c.exists_rep
-    obtain ⟨b,mem⟩ := b0
-    obtain ⟨w⟩ := con.preconnected b s.val
-    have endpt : hit c s.val := ⟨s.property,orig⟩
-    have start : ¬hit c b := fun ⟨h,_⟩ => (mem_sdiff.mp h).2 mem
-    obtain ⟨z,x,edge,other,inside⟩ := KotzigPathComponents.exists_boundary_edge (S:={x | hit c x}) w endpt start
-    refine ⟨z,?_,x,edge,inside⟩
-    by_contra out
-    have good : z ∈ univ \ B := mem_sdiff.mpr ⟨mem_univ _,out⟩
-    obtain ⟨hx,id⟩ := inside
-    have link : H.Adj ⟨z,good⟩ ⟨x,hx⟩ := edge
-    exact other ⟨good,(ConnectedComponent.eq.mpr link.reachable).trans id⟩
-  choose b mem x edge part using boundary
-  let index (c : H.ConnectedComponent) : Σ v : B, (G.neighborFinset v.val) :=
-    ⟨⟨b c,mem c⟩,⟨x c,(G.mem_neighborFinset _ _).mpr (edge c)⟩⟩
-  have inj : Function.Injective index := by
-    intro i j eq
-    have xeq := congrArg (fun z : Σ v : B, (G.neighborFinset v.val) => z.2.val) eq
-    change x i=x j at xeq
-    obtain ⟨a,id⟩ := part i
-    obtain ⟨a',id'⟩ := part j
-    exact id.symm.trans (by simpa only [xeq] using id')
-  let _ : Fintype H.ConnectedComponent := Fintype.ofSurjective H.connectedComponentMk (fun c => c.exists_rep)
-  change Nat.card H.ConnectedComponent ≤ _
-  rw [Nat.card_eq_fintype_card]
-  have count := Fintype.card_le_of_embedding (⟨index,inj⟩ : H.ConnectedComponent ↪ Σ v : B, (G.neighborFinset v.val))
-  rw [Fintype.card_sigma] at count
-  simp only [Fintype.card_coe,card_neighborFinset_eq_degree] at count
-  exact count.trans_eq (sum_attach B (fun v => G.degree v))
-
-/- For a tree, excising all exceptional degrees costs at most twice the
-number of excised vertices in boundary incidences. -/
-theorem incidence_bound (tree : G.IsTree) (B : Finset A) (two : ∀ x ∉ B, G.degree x=2) :
-    (∑ v ∈ B, G.degree v) ≤ 2*B.card := by
-  classical
-  have sum := G.sum_degrees_eq_twice_card_edges
-  have e := tree.card_edgeFinset
-  have outside : (∑ v ∈ univ \ B, G.degree v) = (univ \ B).card*2 := by
-    rw [sum_congr rfl (fun v h => two v (mem_sdiff.mp h).2)]
-    simp
-  have total := sum_sdiff (f:=fun v => G.degree v) (subset_univ B)
-  have count := card_sdiff_add_card_eq_card (subset_univ B)
-  rw [outside] at total
-  rw [card_univ] at count
-  omega
-
 end KotzigComponentBoundary
 end
 
-
--- Source module: KotzigBareBlocks
 section
-/- # Almost covering a tree by disjoint bare paths away from prescribed vertices -/
+
 namespace KotzigBareBlocks
 open SimpleGraph Finset KotzigWalkBlocks KotzigComponentBoundary KotzigPathComponents
 variable {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A) [DecidableRel G.Adj]
 
-/- Every vertex represented by a block has degree exactly two in the
-original tree, even at block endpoints. Removing a forbidden set B costs
-at most (2m+1)|B| uncovered vertices. -/
-theorem cover (tree : G.IsTree) (B : Finset A) (b0 : B.Nonempty) (two : ∀ v ∉ B, G.degree v=2)
-    (m : ℕ) (m0 : 0 < m) :
-    ∃ b, ∃ F : Blocks G m b, (∀ z, F.v z ∉ B ∧ G.degree (F.v z)=2) ∧
-      Fintype.card A ≤ b*m+(2*m+1)*B.card := by
-  classical
-  let V := univ \ B
-  let H := G.induce (V : Set A)
-  let _ : Fintype H.ConnectedComponent := Fintype.ofSurjective H.connectedComponentMk (fun c => c.exists_rep)
-  have deg (v : V) : H.degree v ≤ 2 := by
-    rw [← two v (mem_sdiff.mp v.property).2,← card_neighborFinset_eq_degree,← card_neighborFinset_eq_degree]
-    apply Finset.card_le_card_of_injOn Subtype.val
-    · intro x hx; exact (G.mem_neighborFinset _ _).mpr ((H.mem_neighborFinset _ _).mp hx)
-    · intro a _ b _ e; exact Subtype.ext e
-  choose L nd chain within length using (fun c => exists_component_path H (tree.isAcyclic.induce _) deg c)
-  obtain ⟨b,F,_,bound⟩ := blocks L nd chain (fun i j a hi hj => (within i a hi).symm.trans (within j a hj)) m m0
-  let output : Blocks G m b := ⟨F.v.trans ⟨Subtype.val,Subtype.val_injective⟩,fun i s t e => F.chain i s t e⟩
-  refine ⟨b,output,fun z => ⟨(mem_sdiff.mp (F.v z).property).2,two _ (mem_sdiff.mp (F.v z).property).2⟩,?_⟩
-  have sum : (∑ c, (L c).length)=V.card := by
-    simp_rw [length]
-    have eq := card_eq_sum_card_fiberwise (s:=univ) (t:=univ) (f:=H.connectedComponentMk) (fun _ _ => mem_univ _)
-    simpa using eq.symm
-  rw [sum] at bound
-  have count : Fintype.card H.ConnectedComponent ≤ 2*B.card := by
-    rw [← Nat.card_eq_fintype_card]
-    exact (component_bound G tree.connected B b0).trans (incidence_bound G tree B two)
-  have total : V.card+B.card=Fintype.card A := by
-    simpa [V] using card_sdiff_add_card_eq_card (subset_univ B)
-  have cost := Nat.mul_le_mul_right m count
-  nlinarith
-
 end KotzigBareBlocks
 end
 
-
--- Source module: KotzigBarePeeling
 section
-/- # Peeling the interiors of disjoint bare paths as leaf matchings -/
+
 namespace KotzigBarePeeling
 open SimpleGraph Finset KotzigWalkBlocks KotzigLeafPeeling
 variable {A : Type*} [DecidableEq A] {m b : ℕ} {G : SimpleGraph A}
 
-/- Only internal positions need their neighbourhoods protected from
-additional edges in the ambient induced forest. -/
 structure Bare (G : SimpleGraph A) (S : Finset A) (m b : ℕ) extends Blocks G m b where
   mem : ∀ z, v z ∈ S
   only : ∀ i (a j c : Fin m), a.val+1=j.val → j.val+1=c.val →
@@ -14736,8 +12258,6 @@ private theorem compose {Q R S keep : Finset A} {k l : ℕ} (a : Restores G keep
   | nil => exact a
   | step _ batch clean ih => exact .step (ih a) batch clean
 
-/- After the middle pair has been removed from each path, all other
-internal vertices can be peeled in m-4 simultaneous leaf-matchings. -/
 theorem layers {S keep : Finset A} (F : Bare G S m b) (m4 : 4 ≤ m) (avoid : ∀ z, F.v z ∉ keep) :
     Restores G keep (m-4) (active F (m-1)) (active F 3) := by
   have build (k) (bound : 3+k < m) : Restores G keep k (active F (3+k)) (active F 3) := by
@@ -14752,16 +12272,12 @@ theorem layers {S keep : Finset A} (F : Bare G S m b) (m4 : 4 ≤ m) (avoid : �
 end KotzigBarePeeling
 end
 
-
--- Source module: KotzigBareBudget
 section
-/- # Sizes and neighbourhoods at the bare-path stage of tree splitting -/
+
 namespace KotzigBareBudget
 open Finset SimpleGraph KotzigBarePeeling KotzigWalkBlocks
 variable {A : Type*} [DecidableEq A] {m b : ℕ} {G : SimpleGraph A} {S H : Finset A}
 
-/- Turn degree-two blocks in a residual tree into bare blocks in the
-larger ambient forest. Any restored stars attach outside the blocks. -/
 def lift (hs : H ⊆ S) (F : Blocks (G.induce (H : Set A)) m b)
     [DecidableRel (G.induce (H : Set A)).Adj]
     (two : ∀ z, (G.induce (H : Set A)).degree (F.v z)=2)
@@ -14786,8 +12302,6 @@ def lift (hs : H ⊆ S) (F : Blocks (G.induce (H : Set A)) m b)
 theorem protected_mem (F : Bare G S m b) {x : A} (xs : x ∈ S) (off : ∀ z, F.v z ≠ x) (k : ℕ) :
     x ∈ active F k := by classical exact mem_filter.mpr ⟨xs,fun _ _ e => (off _ e).elim⟩
 
-/- Keeping only the two ends costs two vertices per block, plus all
-vertices not covered by a block. The count is on the original ambient type. -/
 theorem small_core (F : Bare G S m b) (hm : 2 ≤ m) (inside : ∀ z, F.v z ∈ H) :
     (H ∩ active F (m-1)).card ≤ H.card-b*m+2*b := by
   classical
@@ -14818,13 +12332,8 @@ theorem small_core (F : Bare G S m b) (hm : 2 ≤ m) (inside : ∀ z, F.v z ∈ 
 end KotzigBareBudget
 end
 
-
--- Source module: KotzigPrunedBlocks
 section
-/- # Restoring pruned stars around bare paths
-Bare blocks in the pruned tree remain bare after the deleted stars are
-restored, provided the blocks avoid their centres. The star leaves and
-centres survive every bare-path cutoff. -/
+
 namespace KotzigPrunedBlocks
 open Finset SimpleGraph KotzigStarPruning KotzigBarePeeling KotzigLeafPeeling
 open KotzigWalkBlocks
@@ -14849,8 +12358,6 @@ noncomputable def restore (S keep : Finset A) (d m b : ℕ)
   KotzigBareBudget.lift sdiff_subset F two (fun z y ys edge =>
     neighbor_stays G S keep d (off z) ys edge (mem_sdiff.mp (F.v z).property).1)
 
-/- All original pruned stars survive, with their original parents and
-leaf sets, in every cutoff of blocks avoiding their centres. -/
 theorem stars_survive (S keep : Finset A) (d m b k : ℕ) (F : Bare G S m b)
     (inside : ∀ z, F.v z ∈ S \ cut G S keep d)
     (off : ∀ z, F.v z ∉ hubs G S keep d) :
@@ -14881,8 +12388,6 @@ theorem stars_survive (S keep : Finset A) (d m b k : ℕ) (F : Bare G S m b)
   intro y hy edge
   exact (pa x).2.2.2 y (mem_filter.mp hy).1 edge
 
-/- Removing the surviving star leaves from a cutoff gives precisely
-the part of that cutoff in the pruned tree, so the existing core bound applies. -/
 theorem small_core (S keep : Finset A) (d m b : ℕ) (F : Bare G S m b)
     (hm : 2 ≤ m) (inside : ∀ z, F.v z ∈ S \ cut G S keep d) :
     (active F (m-1) \ cut G S keep d).card ≤
@@ -14903,10 +12408,8 @@ theorem small_core (S keep : Finset A) (d m b : ℕ) (F : Bare G S m b)
 end KotzigPrunedBlocks
 end
 
-
--- Source module: KotzigStarStep
 section
-/- # A large-star attachment as an exact relation between induced forests -/
+
 namespace KotzigStarStep
 open Finset SimpleGraph KotzigLeafPeeling KotzigStarPruning KotzigBarePeeling
 variable {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A)
@@ -14952,12 +12455,8 @@ theorem pruned (S K : Finset A) (d m b k : ℕ) (F : Bare G S m b)
 end KotzigStarStep
 end
 
-
--- Source module: KotzigStarCoordinates
 section
-/- # Grouping a star step by its centres
-This is the vertex representation used by the large-star embedding
-lemma: one injectively indexed centre and a finite list of leaves per star. -/
+
 namespace KotzigStarCoordinates
 open Finset SimpleGraph KotzigStarStep KotzigLeafPeeling KotzigCoreLeaves
 
@@ -15023,10 +12522,8 @@ theorem grouped {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A)
 end KotzigStarCoordinates
 end
 
-
--- Source module: KotzigPerfectMatching
 section
-/- # Completing a near-perfect matching with an independent reserve (MPS 3.20) -/
+
 namespace KotzigPerfectMatching
 open Finset Filter KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigCyclicPrescribed
   KotzigThinning KotzigDistributive KotzigExactRequest KotzigRandomSwitcher
@@ -15063,61 +12560,11 @@ theorem enlarge {n : ℕ} (hn : 0 < n) {V W : Finset (Host n)} {D B : Finset (Fi
   obtain ⟨S,G,M,sub,pal,miss,h⟩ := near X (clean.mono_right v) size
   exact ⟨S,G,M,sub,pal.trans c,miss,{h with targets := h.targets.trans v}⟩
 
-/- A fixed interior density s works in every larger p-density pair on
-the original, arbitrarily coupled, probability space. Includes s=0. -/
-theorem lower_density (s β ε : ℝ) (s0 : 0 ≤ s) (s1 : s < 1) (β0 : 0 < β) (ε0 : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ p : ℝ, s ≤ p →
-      ∀ {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ), (∀ w, 0 ≤ ρ w) →
-      ∀ (V : Ω → Host n → Bool) (D : Ω → Fin n → Bool),
-      HasLaw ρ V (fun _ => p/2) → HasLaw ρ D (fun _ => p) →
-      (n:ℝ)*prob ρ (fun w => ¬middle hn (bitSet (V w)) (bitSet (D w)) ⌊s*n⌋₊ ⌊β*n⌋₊) < ε := by
-  rcases eq_or_lt_of_le s0 with eq|positive
-  · subst s
-    filter_upwards with n hn p _ Ω _ ρ nn V D vl dl
-    simpa [prob,zero_middle] using ε0
-  filter_upwards [KotzigMiddleReservoir.middle_o_inv s β ε positive s1 β0 ε0] with n estimate
-  intro hn p sp Ω _ ρ nn V D vl dl
-  let t := s/p
-  have p0 := positive.trans_le sp
-  have t0 : 0 ≤ t := div_nonneg s0 p0.le
-  have t1 : t ≤ 1 := (div_le_one p0).mpr sp
-  have scale : p*t = s := by dsimp [t]; field_simp
-  let mv (_ : Host n) := t
-  let mc (_ : Fin n) := t
-  let ρ₁ := extend ρ mv
-  let ρ₂ := extend ρ₁ mc
-  let Z (w : Ω × (Host n → Bool)) := masked true (V w.1) w.2
-  let C (w : (Ω × (Host n → Bool)) × (Fin n → Bool)) := masked true (D w.1.1) w.2
-  have zlaw : HasLaw ρ₁ Z (fun _ => s/2) := by
-    simpa only [↓reduceIte,mv,div_mul_eq_mul_div,scale] using thin_law ρ V (fun _ => p/2) mv vl true
-  have claw : HasLaw ρ₂ C (fun _ => s) := by
-    simpa only [↓reduceIte,mc,scale] using thin_law ρ₁ _ (fun _ => p) mc (lift_law ρ mv D _ dl) true
-  have nn₂ (w : (Ω × (Host n → Bool)) × (Fin n → Bool)) : 0 ≤ ρ₂ w :=
-    mul_nonneg (mul_nonneg (nn _) (weight_nonneg mv (fun _ => t0) (fun _ => t1) _)) (weight_nonneg mc (fun _ => t0) (fun _ => t1) _)
-  have bound := estimate hn ρ₂ nn₂ (fun w => Z w.1) C (lift_law ρ₁ mc Z _ zlaw) claw
-  let bad (w : Ω) := ¬middle hn (bitSet (V w)) (bitSet (D w)) ⌊s*n⌋₊ ⌊β*n⌋₊
-  have eq : prob ρ bad = prob ρ₂ (fun w => bad w.1.1) :=
-    ((marginal ρ₁ mc (fun w => bad w.1)).trans (marginal ρ mv bad)).symm
-  change n*prob ρ bad < ε
-  rw [eq]
-  apply lt_of_le_of_lt (mul_le_mul_of_nonneg_left (prob_mono ρ₂ nn₂ ?_) (Nat.cast_nonneg _)) bound
-  intro w fail ok
-  apply fail
-  apply enlarge hn _ _ ok <;> intro i hi <;>
-    exact mem_filter.mpr ⟨mem_univ _,(Bool.and_eq_true_iff.mp (mem_filter.mp hi).2).1⟩
-
 end KotzigPerfectMatching
 end
 
-
--- Source module: KotzigProtectedBoundary
 section
-/- # Counting components outside a protected subtree
-The first three forest-counting lemmas are adapted from
-walidelkersh/Ringel, TreeStructure.lean, revision
-7fc71bb1d1cfb2bccef85ccc17f2d5fbf1bc61a1 (Apache 2.0).
-The induced-edge identity and protected-subtree bounds below connect them
-to the protected bare-path construction. -/
+
 namespace KotzigProtectedBoundary
 open SimpleGraph Finset
 
@@ -15203,9 +12650,6 @@ theorem card_connectedComponent_add_card_edgeFinset {V : Type*} [Fintype V] [Dec
 
 variable {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A) [DecidableRel G.Adj]
 
-/- Counting incidences on B records an internal edge twice and a crossing
-edge once. Together with the complementary induced edges this is the
-exact partition needed to count the components outside B. -/
 open Classical in
 theorem induced_edge_partition (B : Finset A) :
     (∑ v ∈ B, G.degree v) + (G.induce (↑(univ \ B) : Set A)).edgeFinset.card =
@@ -15235,9 +12679,6 @@ theorem induced_edge_partition (B : Finset A) :
     by_cases aB : a ∈ B <;> by_cases bB : b ∈ B <;>
       simp [Sym2.toFinset_mk_eq,insert_subset_iff,aB,bB,ne]
 
-/- The exact number of components left after deleting B from a tree.
-The induced edges in B are retained in the identity: a large connected
-protected set should not be charged separately for each of its vertices. -/
 open Classical in
 theorem components_outside (tree : G.IsTree) (B : Finset A) :
     Fintype.card (G.induce (↑(univ \ B) : Set A)).ConnectedComponent +
@@ -15271,8 +12712,6 @@ theorem components_outside_degree_two (tree : G.IsTree) (B : Finset A)
   rw [card_univ] at total
   omega
 
-/- Connectedness of the protected set cancels its vertices from the
-component cost. Only the other forbidden vertices are charged. -/
 open Classical in
 theorem protected_component_bound (tree : G.IsTree) (K B : Finset A)
     (kb : K ⊆ B) (connected : (G.induce (K : Set A)).Connected)
@@ -15294,9 +12733,6 @@ theorem protected_component_bound (tree : G.IsTree) (K B : Finset A)
   have total := card_sdiff_add_card_eq_card kb
   omega
 
-/- The degree excess outside a connected protected set is nonpositive.
-In particular, exceptional degrees there are controlled by leaves there,
-without counting leaves of the protected subtree. -/
 open Classical in
 theorem degrees_outside_protected (tree : G.IsTree) (K : Finset A)
     (connected : (G.induce (K : Set A)).Connected) :
@@ -15333,16 +12769,12 @@ theorem non_two_outside_protected [Nontrivial A] (tree : G.IsTree) (K : Finset A
 end KotzigProtectedBoundary
 end
 
-
--- Source module: KotzigProtectedBareBlocks
 section
-/- # Almost covering a tree by disjoint bare paths away from prescribed vertices -/
+
 namespace KotzigProtectedBareBlocks
 open SimpleGraph Finset KotzigWalkBlocks KotzigComponentBoundary KotzigPathComponents
 variable {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A) [DecidableRel G.Adj]
 
-/- A connected protected set is charged only its own size. The path
-packing cost is proportional to the additional forbidden vertices. -/
 theorem cover (tree : G.IsTree) (K B : Finset A) (kb : K ⊆ B)
     (connected : (G.induce (K : Set A)).Connected)
     (two : ∀ v ∉ B, G.degree v=2) (m : ℕ) (m0 : 0 < m) :
@@ -15372,9 +12804,6 @@ theorem cover (tree : G.IsTree) (K B : Finset A) (kb : K ⊆ B)
   have cost := Nat.mul_le_mul_right m count
   nlinarith
 
-/- Almost cover by bare paths avoiding a connected protected subtree
-and any further specified vertices. Only leaves outside the protected
-subtree enter the path cost. -/
 theorem cover_away [Nontrivial A] (tree : G.IsTree) (K Z : Finset A)
     (connected : (G.induce (K : Set A)).Connected) (m : ℕ) (m0 : 0 < m) :
     ∃ b, ∃ F : Blocks G m b,
@@ -15417,12 +12846,8 @@ theorem cover_away [Nontrivial A] (tree : G.IsTree) (K Z : Finset A)
 end KotzigProtectedBareBlocks
 end
 
-
--- Source module: KotzigInducedCover
 section
-/- # Protected bare-path covering inside an induced tree
-This keeps the vertex sets and leaf counts in the original ambient type,
-so the covering theorem can be applied directly after star pruning. -/
+
 namespace KotzigInducedCover
 open Finset SimpleGraph KotzigWalkBlocks KotzigStarPruning KotzigLeafPeeling
 variable {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A)
@@ -15482,12 +12907,8 @@ theorem cover (S K Z : Finset A) (tree : (G.induce (S : Set A)).IsTree)
 end KotzigInducedCover
 end
 
-
--- Source module: KotzigPrunedCover
 section
-/- # Bare paths after large-star pruning
-The uncovered-vertex budget charges the protected subtree additively.
-All remaining error is controlled by the number of eligible leaf parents. -/
+
 namespace KotzigPrunedCover
 open Finset SimpleGraph KotzigLeafPeeling KotzigStarPruning KotzigBarePeeling
 variable {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A)
@@ -15522,9 +12943,6 @@ theorem cover (tree : G.IsTree) (S K : Finset A) (d m : ℕ)
     change H.card ≤ b*m+K.card+(m+1)*(2*d+3)*(centers G S K).card
     nlinarith
 
-/- The small core after peeling the bare paths retains the protected
-subtree. Restoring stars, leaf matchings, and the middle path pairs is
-handled by the existing structural lemmas for the returned bare blocks. -/
 theorem core (tree : G.IsTree) (S K : Finset A) (d m : ℕ)
     (conS : (G.induce (S : Set A)).Connected) (sizeS : 2 < S.card)
     (ks : K ⊆ S) (conK : (G.induce (K : Set A)).Connected)
@@ -15549,12 +12967,8 @@ theorem core (tree : G.IsTree) (S K : Finset A) (d m : ℕ)
 end KotzigPrunedCover
 end
 
-
--- Source module: KotzigSplittingBounds
 section
-/- # Integral budgets for the five-stage tree decomposition
-The path-block length is d^3. Peeling stops below ceil(N/d^8),
-so both the layer count and the exceptional-parent cost are controlled. -/
+
 namespace KotzigSplittingBounds
 
 theorem parameters (d : ℕ) (large : 16 ≤ d) :
@@ -15580,7 +12994,6 @@ theorem parameters (d : ℕ) (large : 16 ≤ d) :
     _ ≤ d^3*d^5 := Nat.mul_le_mul_right _ cube
     _ = d^8 := by ring
 
-/- Convert the structural core estimate into the required N/d bound. -/
 theorem core_budget (N d k c b r : ℕ) (large : 16 ≤ d)
     (keep : 2*d^2*k ≤ N) (parents : d^8*c ≤ N) (paths : b*d^3 ≤ N)
     (core : r ≤ k+(d^3+1)*(2*d+3)*c+2*b) : d*r ≤ N := by
@@ -15594,7 +13007,6 @@ theorem core_budget (N d k c b r : ℕ) (large : 16 ≤ d)
   have total := Nat.mul_le_mul_left (4*d) core
   nlinarith
 
-/- Positive ceiling threshold, stopping-count bound, and layer budget. -/
 theorem threshold (N d : ℕ) (N0 : 0 < N) (d0 : 0 < d) :
     let h := (N-1)/d^8+1
     0 < h ∧ N ≤ h*d^8 ∧
@@ -15620,10 +13032,8 @@ theorem threshold (N d : ℕ) (N0 : 0 < N) (d0 : 0 < d) :
 end KotzigSplittingBounds
 end
 
-
--- Source module: KotzigSplittingCore
 section
-/- # A quantitatively small protected core, including small residual trees -/
+
 namespace KotzigSplittingCore
 open Finset SimpleGraph KotzigLeafPeeling KotzigStarPruning KotzigBarePeeling
 variable {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A)
@@ -15672,13 +13082,8 @@ theorem core (tree : G.IsTree) (N d : ℕ) (large : 16 ≤ d) (order : 2*d ≤ N
 end KotzigSplittingCore
 end
 
-
--- Source module: KotzigMarkedSubtree
 section
-/- # A small connected subtree meeting many designated vertices
-Cut a short spanning walk into consecutive intervals. Each interval induces
-a connected set. Averaging the designated vertices over the intervals
-requires no edge-disjointness assumption. -/
+
 namespace KotzigMarkedSubtree
 open Finset SimpleGraph
 variable {A : Type*} [Fintype A] [DecidableEq A] {G : SimpleGraph A}
@@ -15690,7 +13095,7 @@ private theorem piece {a b : A} (p : G.Walk a b) :
   exact ⟨eq ▸ p.connected_induce_support,by simpa [Walk.length_support] using p.support.toFinset_card_le⟩
 
 omit [Fintype A] in
-/- At most k+1 walk windows of at most m edges cover the walk. -/
+
 private theorem windows (m k : ℕ) {a b : A} (p : G.Walk a b) (short : p.length ≤ (k+1)*m) :
     ∃ S : Fin (k+1) → Finset A, (∀ i, (G.induce (S i : Set A)).Connected ∧ (S i).card ≤ m+1) ∧
       ∀ x ∈ p.support, ∃ i, x ∈ S i := by
@@ -15715,8 +13120,6 @@ private theorem windows (m k : ℕ) {a b : A} (p : G.Walk a b) (short : p.length
       · exact ⟨0,List.mem_toFinset.mpr before⟩
       · obtain ⟨j,mem⟩ := cover _ after; exact ⟨j.succ,mem⟩
 
-/- If b intervals of length m can cover a spanning tour, some connected
-piece on at most m+1 vertices captures at least a 1/b share of any marked set. -/
 theorem marked (connected : G.Connected) (r : A) (U : Finset A) (m b : ℕ) (b0 : 0 < b)
     (budget : 2*(Fintype.card A-1) ≤ b*m) :
     ∃ S : Finset A, (G.induce (S : Set A)).Connected ∧ S.card ≤ m+1 ∧ U.card ≤ b*(U ∩ S).card := by
@@ -15736,8 +13139,6 @@ theorem marked (connected : G.Connected) (r : A) (U : Finset A) (m b : ℕ) (b0 
     apply ((card_le_card sub).trans (card_biUnion_le ..)).trans
     simpa using sum_le_sum (s:=univ) (fun i h => best i h)
 
-/- The designated subtree needed at the start of MPS 3.9.
-Both cardinal bounds are integral. The parameter d may vary with |V|. -/
 theorem protected_subtree (connected : G.Connected) (r : A) (U : Finset A) (d : ℕ) (large : 16 ≤ d)
     (order : 4*d^2 ≤ Fintype.card A) (markedCount : Fintype.card A ≤ d^3*U.card) :
     ∃ S : Finset A, (G.induce (S : Set A)).Connected ∧ 2*d^2*S.card ≤ Fintype.card A ∧
@@ -15747,7 +13148,7 @@ theorem protected_subtree (connected : G.Connected) (r : A) (U : Finset A) (d : 
   let m := N/q
   have q0 : 0 < q := by dsimp [q]; positivity
   have m0 : 1 ≤ m := (Nat.le_div_iff_mul_le q0).mpr (by simpa [q,N] using order)
-  have lower : m*q ≤ N := Nat.div_mul_le_self .. 
+  have lower : m*q ≤ N := Nat.div_mul_le_self ..
   have upper : N < (m+1)*q := by simpa only [m,Nat.mul_comm q] using Nat.lt_mul_div_succ N q0
   have twice : m+1 ≤ 2*m := by omega
   have le : N ≤ 2*m*q := upper.le.trans (Nat.mul_le_mul_right q twice)
@@ -15771,13 +13172,8 @@ theorem protected_subtree (connected : G.Connected) (r : A) (U : Finset A) (d : 
 end KotzigMarkedSubtree
 end
 
-
--- Source module: KotzigShortPathPack
 section
-/- # Many colour- and internally vertex-disjoint length-three paths
-A direct packing argument for the cyclic near-distance colouring. For fixed
-distinct x,v the unique possible midpoint is the only extra obstruction to
-making the last two edges of u,x,y,v use different colours. -/
+
 namespace KotzigShortPathPack
 open Finset KotzigCyclicPrescribed KotzigRandomSwitcher KotzigLeaf KotzigReservoir
 
@@ -15875,8 +13271,6 @@ theorem path_avoiding {n : ℕ} (hn : 0 < n) (u v : Host n) (uv : u ≠ v) (X : 
     simp [D'] at middle last
     simp [Finset.disjoint_left]; grind
 
-/- For each prescribed pair, linearly many deterministic paths with disjoint
-five-coordinate footprints. This packing is constructed before sampling. -/
 theorem pack {n : ℕ} (hn : 0 < n) (u v : Host n) (uv : u ≠ v) (m : ℕ) (room : 14*m+8 < 2*n+1) :
     ∃ f : Fin m → Path₃ n, (∀ i, (f i).u=u ∧ (f i).v=v ∧ Valid hn (f i)) ∧
       Pairwise (fun i j => Disjoint (block hn (f i)) (block hn (f j))) := by
@@ -15900,12 +13294,8 @@ theorem pack {n : ℕ} (hn : 0 < n) (u v : Host n) (uv : u ≠ v) (m : ℕ) (roo
 end KotzigShortPathPack
 end
 
-
--- Source module: KotzigShortConnections
 section
-/- # Short rainbow connections in independent cyclic reservoirs
-An explicit failure estimate for MPS 3.25–3.26. It remains valid with
-size-dependent densities and budgets. -/
+
 namespace KotzigShortConnections
 open Finset Filter KotzigReservoir KotzigCyclicPrescribed KotzigShortPathPack KotzigFinishingLaw
 
@@ -15930,8 +13320,6 @@ private theorem miss {I A : Type*} [DecidableEq A] (S : Finset I) (C : I → Fin
   simp at bound
   omega
 
-/- Failure after a union bound over ordered endpoints. For each fixed pair,
-each deterministic candidate asks for just five independent coordinates. -/
 theorem robust_tail {n : ℕ} (hn : 0 < n) (p : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1) (m k : ℕ)
     (room : 14*m+8 < 2*n+1) :
     prob (bitMass p) (fun w => ¬Robust hn (bitSet w) k) ≤
@@ -15978,9 +13366,6 @@ theorem robust_tail {n : ℕ} (hn : 0 < n) (p : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 
       exact ⟨(u,v),mem_univ _,ne,B,sz,by simpa using fail⟩
     rw [if_pos h,if_pos any]
 
-/- Choose paths after the entire sample and all endpoints are known.
-The internal vertices avoid every terminal, and no colours or internal
-vertices are repeated. Terminals may even be repeated by the caller. -/
 theorem connect {n : ℕ} (hn : 0 < n) (s : Finset (Fin n ⊕ Host n)) (k m : ℕ) (ok : Robust hn s k)
     (size : 7*m ≤ k) (u v : Fin m → Host n) (ne : ∀ i, u i ≠ v i) :
     ∃ f : Fin m → Path₃ n, (∀ i, (f i).u=u i ∧ (f i).v=v i ∧ Valid hn (f i) ∧ block hn (f i) ⊆ s ∧
@@ -16010,15 +13395,11 @@ theorem connect {n : ℕ} (hn : 0 < n) (s : Finset (Fin n ⊕ Host n)) (k m : �
 end KotzigShortConnections
 end
 
-
--- Source module: KotzigShortPathRate
 section
-/- # Quantitative short rainbow connections at varying reservoir densities -/
+
 namespace KotzigShortPathRate
 open Finset Filter KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigCyclicPrescribed KotzigShortConnections
 
-/- Each of the disjoint deterministic paths costs five Bernoulli coordinates.
-The estimate remains nonasymptotic, including at a density depending on n. -/
 theorem rate {n : ℕ} (hn : 0 < n) (large : 16 ≤ n) (p : ℝ) (p0 : 0 ≤ p) (p1 : p ≤ 1) (k : ℕ)
     (budget : (k:ℝ) ≤ p^5*n/128) :
     prob (bitMass p) (fun w => ¬Robust hn (bitSet w) k) ≤
@@ -16038,47 +13419,11 @@ theorem rate {n : ℕ} (hn : 0 < n) (large : 16 ≤ n) (p : ℝ) (p0 : 0 ≤ p) 
       rw [← Real.exp_nat_mul,← Real.exp_nat_mul,← Real.exp_add,mul_one]
     _ ≤ _ := by apply Real.exp_le_exp.mpr; nlinarith [mul_le_mul_of_nonneg_left m ppos,mul_nonneg ppos (Nat.cast_nonneg (α:=ℝ) n)]
 
-/- Uniform upon observing both reservoirs, its failure probability tends
-to zero at each fixed positive density. The budget can accommodate 7
-exclusions per requested path by KotzigShortConnections.connect. -/
-theorem whp (p ε : ℝ) (p0 : 0 < p) (p1 : p ≤ 1) (ε0 : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ)
-      (w : Ω → Fin n ⊕ Host n → Bool), HasLaw ρ w (rates p p) →
-      ∀ k : ℕ, (k:ℝ) ≤ p^5*n/128 → prob ρ (fun ω => ¬Robust hn (bitSet (w ω)) k) < ε := by
-  let z := Real.exp (-(p^5/64))
-  have z0 : 0 ≤ z := (Real.exp_pos _).le
-  have z1 : z < 1 := Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr (by positivity))
-  have lim := (tendsto_pow_const_mul_const_pow_of_lt_one 2 z0 z1).const_mul (9*Real.exp 1)
-  simp only [mul_zero] at lim
-  filter_upwards [lim.eventually_lt_const ε0,eventually_ge_atTop 16] with n small large
-  intro hn Ω _ ρ w law k budget
-  rw [law (fun v => ¬Robust hn (bitSet v) k)]
-  have eq : mass (rates (K:=Fin n) (V:=Host n) p p) (fun v => ¬Robust hn (bitSet v) k) =
-      prob (bitMass p) (fun v => ¬Robust hn (bitSet v) k) := by
-    unfold mass prob; apply sum_congr rfl; intro v _
-    by_cases h : Robust hn (bitSet v) k
-    · simp [h]
-    · simp only [h,not_false_eq_true,if_true,weight,bitMass]
-      apply prod_congr rfl; intro i _; cases i <;> rfl
-  rw [eq]
-  apply (rate hn large p p0.le p1 k budget).trans_lt
-  have exp : Real.exp (1-p^5*n/64) = Real.exp 1*z^n := by
-    rw [show 1-p^5*n/64 = 1+n*(-(p^5/64)) by ring,Real.exp_add,Real.exp_nat_mul]
-  rw [exp]
-  have n1 : 1 ≤ (n:ℝ) := by exact_mod_cast (show 1 ≤ n by omega)
-  have quad : (2*(n:ℝ)+1)^2 ≤ 9*(n:ℝ)^2 := by nlinarith [mul_nonneg (sub_nonneg.mpr n1) (show 0 ≤ 5*(n:ℝ)+1 by positivity)]
-  apply lt_of_le_of_lt _ small
-  nlinarith [mul_le_mul_of_nonneg_right quad (mul_nonneg (Real.exp_pos 1).le (pow_nonneg z0 n))]
-
 end KotzigShortPathRate
 end
 
-
--- Source module: KotzigPathExtension
 section
-/- # Adding connecting paths to a given rainbow core (MPS 6.4)
-The internal vertices are new. All old vertices retain their images, and all
-new edges land in the reserved colours. -/
+
 namespace KotzigPathExtension
 open Finset KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigCyclicPrescribed KotzigExactRequest
   KotzigShortConnections KotzigShortPathPack KotzigRandomSwitcher KotzigCoreLeaves
@@ -16111,8 +13456,6 @@ private theorem code_inj {n} (hn : 0 < n) (P : Path₃ n) (ok : Valid hn P) : Fu
   intro s t eq
   cases s <;> cases t <;> simp_all [code]
 
-/- The deterministic extension, valid even if different paths share a
-terminal. The internal vertices of distinct paths remain disjoint. -/
 theorem extend {n m : ℕ} (hn : 0 < n) {I : Type*} (f : I ↪ Host n) (R : I → I → Prop)
     (old : Rainbow (nd n hn) f R) (u v : Fin m → I) (ne : ∀ i, u i ≠ v i)
     (w : Field n) (k : ℕ) (ready : Robust hn (bitSet w) k) (budget : 7*m ≤ k)
@@ -16179,16 +13522,12 @@ theorem extend {n m : ℕ} (hn : 0 < n) {I : Type*} (f : I ↪ Host n) (R : I �
 end KotzigPathExtension
 end
 
-
--- Source module: KotzigBareConnection
 section
-/- # The single short-path phase in the tree decomposition -/
+
 namespace KotzigBareConnection
 open Finset SimpleGraph KotzigBarePeeling KotzigPathExtension
 variable {A : Type*} [DecidableEq A] {G : SimpleGraph A} {S : Finset A} {m b : ℕ}
 
-/- The graph recovered from the third cutoff adds exactly the specified
-vertex-disjoint length-three paths. The isomorphism is pointwise on the core. -/
 theorem reconnect (F : Bare G S m b) (m4 : 4 ≤ m) :
     ∃ (u v : Fin b → active F 3) (e : (↥(active F 3) ⊕ (Fin b × Bool)) ≃ S),
       (∀ i, u i ≠ v i) ∧ (∀ a, (e (.inl a)).val=a.val) ∧
@@ -16295,12 +13634,8 @@ theorem reconnect (F : Bare G S m b) (m4 : 4 ≤ m) :
 end KotzigBareConnection
 end
 
-
--- Source module: KotzigTreeSplitting
 section
-/- # The five-stage tree splitting construction
-An induced small forest retaining many marked vertices grows by large
-stars, leaf matchings, disjoint length-three paths, then leaf matchings. -/
+
 namespace KotzigTreeSplitting
 open Finset SimpleGraph KotzigLeafPeeling KotzigStarPruning KotzigBarePeeling
 open KotzigStarStep KotzigPathExtension
@@ -16333,9 +13668,6 @@ private theorem forget {K R S : Finset A} {k : ℕ}
   | nil S => exact .nil S
   | step _ batch _ ih => exact .step ih batch (disjoint_empty_left _)
 
-/- MPS Lemma 3.9 with explicit integral hypotheses. The stages are
-induced forests of the original tree and both matching phases are padded
-to exactly d^8 layers. -/
 theorem split (tree : G.IsTree) (U : Finset A) (d : ℕ) (large : 16 ≤ d)
     (order : 4*d^2 ≤ Fintype.card A) (marked : Fintype.card A ≤ d^3*U.card) :
     ∃ T₁ T₂ T₃ T₄ : Finset A, ∃ b : ℕ,
@@ -16388,13 +13720,8 @@ theorem split (tree : G.IsTree) (U : Finset A) (d : ℕ) (large : 16 ≤ d)
 end KotzigTreeSplitting
 end
 
-
--- Source module: KotzigInducedEmbedding
 section
-/- # Extending embeddings on the actual induced vertex sets
-The tree decomposition records subsets of the original vertex type.
-These lemmas transport the existing sum-type extension results back to
-those subsets, preserving old vertex images and resource bounds. -/
+
 namespace KotzigInducedEmbedding
 open Finset SimpleGraph KotzigLeafPeeling KotzigCoreLeaves KotzigPerfectMatching
 open KotzigCyclicPrescribed KotzigExactRequest KotzigFinishingLaw KotzigRandomSwitcher
@@ -16523,16 +13850,12 @@ theorem paths {A : Type*} [DecidableEq A] (G : SimpleGraph A) (R S : Finset A)
 end KotzigInducedEmbedding
 end
 
-
--- Source module: KotzigProductCoordinates
 section
-/- # Selecting distinct Bernoulli coordinates from a finite product -/
+
 namespace KotzigProductCoordinates
 open Finset KotzigCoupling KotzigFinishingLaw KotzigReservoir
 variable {A B : Type*} [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B]
 
-/- Selecting an injectively indexed field, optionally flipping every bit,
-preserves its product law. -/
 theorem pull (p : ℝ) (f : A ↪ B) (keep : Bool) :
     HasLaw (bitMass p) (fun (w : B → Bool) a => w (f a) == keep) (fun _ => if keep then p else 1-p) := by
   classical
@@ -16577,13 +13900,8 @@ theorem pull (p : ℝ) (f : A ↪ B) (keep : Bool) :
 end KotzigProductCoordinates
 end
 
-
--- Source module: KotzigAlternatingTrail
 section
-/- # Short augmentations between two finite matchings
-An incumbent matching and one row of candidate edges are indexed separately.
-Each projects injectively to both sides. A trail records the candidates
-already shifted and the incumbent edges they displaced. -/
+
 namespace KotzigAlternatingTrail
 open Finset
 variable {A E V K : Type*} [Fintype A] [Fintype E] [DecidableEq A] [DecidableEq E]
@@ -16597,7 +13915,6 @@ structure System (A E V K : Type*) where
 
 variable (S : System A E V K)
 
-/- The next candidate is fresh and its colour is already free. -/
 structure Trail (a : A) (U : Finset A) (D : Finset E) : Prop where
   fresh : a ∉ U
   equal : U.card = D.card
@@ -16607,8 +13924,6 @@ structure Trail (a : A) (U : Finset A) (D : Finset E) : Prop where
 noncomputable def Reach (k : ℕ) : Finset A := by
   classical exact univ.filter (fun a => ∃ U D, Trail S a U D ∧ U.card < k)
 
-/- Removing D and inserting U gives a matching larger by one. The
-certificate records the number of inserted edges for the row capacity. -/
 structure Augment (U : Finset A) (D : Finset E) (k : ℕ) : Prop where
   gain : U.card = D.card+1
   short : U.card ≤ k
@@ -16643,9 +13958,6 @@ private theorem finish {a U D k} (t : Trail S a U D) (len : U.card < k)
   · obtain ⟨z,zd,same⟩ := mem_image.mp (t.paired ▸ mem_image_of_mem S.target mem : S.target b ∈ D.image S.oldTarget)
     exact S.oldTarget.injective (same.trans eq) ▸ zd
 
-/- In the absence of a short augmentation, each reachable candidate
-has a distinct incumbent blocker. Freeing those blockers exposes the next
-layer of reachable candidates. -/
 theorem expand (k : ℕ) (no : ¬∃ U D, Augment S U D k) :
     Fintype.card A + (Reach S k).card ≤ Fintype.card E + (Reach S (k+1)).card := by
   classical
@@ -16687,8 +13999,6 @@ theorem expand (k : ℕ) (no : ¬∃ U D, Augment S U D k) :
   change Fintype.card A + R.card ≤ _
   omega
 
-/- A row larger than an incumbent matching by d has a bounded-length
-augmentation once m*d exceeds the number of candidates. -/
 theorem short_augmentation (d m : ℕ) (gap : Fintype.card E+d ≤ Fintype.card A)
     (length : Fintype.card A < m*d) : ∃ U D, Augment S U D m := by
   by_contra no
@@ -16705,13 +14015,8 @@ theorem short_augmentation (d m : ℕ) (gap : Fintype.card E+d ≤ Fintype.card 
 end KotzigAlternatingTrail
 end
 
-
--- Source module: KotzigStarPacking
 section
-/- # Prescribed rainbow stars from large injective rows
-For each centre fix one candidate endpoint per usable colour, injectively.
-A maximum packing with small slack at each centre admits a short alternating
-augmentation whenever a requested row is deficient. -/
+
 namespace KotzigStarPacking
 open Finset KotzigAlternatingTrail
 variable {J K V : Type*} [Fintype J] [Fintype K] [DecidableEq J] [DecidableEq K] [DecidableEq V]
@@ -16733,8 +14038,7 @@ private theorem join_inj {B : Type*} (f : J × K → B) (M N : Finset (J × K))
   · exact k ha hb eq
 
 omit [Fintype J] [Fintype K] in
-/- Add one edge while allowing the deficient centre at most m new edges.
-Other centres gain no edges. -/
+
 private theorem improve (row : J → K ↪ V) (avail : J → Finset K) (M : Finset (J × K))
     (ok : Packed row avail M) (j : J) (d m : ℕ) (gap : M.card+d ≤ (avail j).card)
     (length : (avail j).card < m*d) :
@@ -16785,8 +14089,6 @@ private theorem improve (row : J → K ↪ V) (avail : J → Finset K) (M : Fins
     · exact mem_filter.mpr ⟨subset old,roweq⟩
     · exact (ne (roweq.symm.trans (eq x new))).elim
 
-/- Arbitrarily many labels per row are allowed. The only loss in the
-total demand is one augmentation allowance for each centre. -/
 theorem pack (row : J → K ↪ V) (avail : J → Finset K) (demand : J → ℕ) (d m : ℕ)
     (gap : ∀ j, (∑ i, (demand i+m))+d ≤ (avail j).card)
     (length : ∀ j, (avail j).card < m*d) :
@@ -16811,12 +14113,8 @@ theorem pack (row : J → K ↪ V) (avail : J → Finset K) (demand : J → ℕ)
 end KotzigStarPacking
 end
 
-
--- Source module: KotzigCyclicStarForest
 section
-/- # Rainbow star forests with prescribed cyclic centres (MPS 3.23)
-The positive orientation gives each centre an injective row on all n
-colours. Each omitted host vertex or colour loses at most one entry. -/
+
 namespace KotzigCyclicStarForest
 open Finset KotzigStarPacking KotzigLeaf KotzigRandomSwitcher KotzigCyclicPrescribed
 variable {n : ℕ} {J : Type*} [Fintype J]
@@ -16843,8 +14141,6 @@ private theorem row_size (v : Host n) (V : Finset (Host n)) (C : Finset (Fin n))
   have cn : C.card ≤ n := by simpa using card_le_univ C
   omega
 
-/- Finite numerical form. It permits any number of rows, any integer
-degrees, and independent numerical choices of the search depth and gap. -/
 theorem finite (hn : 0 < n) (center : J → Host n) (V : Finset (Host n)) (C : Finset (Fin n))
     (deg : J → ℕ) (d m : ℕ)
     (budget : (∑ j, (deg j+m))+d+((univ : Finset (Host n)) \ V).card+((univ : Finset (Fin n)) \ C).card ≤ n)
@@ -16880,76 +14176,16 @@ theorem finite (hn : 0 < n) (center : J → Host n) (V : Finset (Host n)) (C : F
 end KotzigCyclicStarForest
 end
 
-
--- Source module: KotzigDenseStars
 section
-/- # The dense-set cyclic star-forest lemma -/
+
 namespace KotzigDenseStars
 open Filter Finset KotzigCyclicPrescribed KotzigRandomSwitcher
-
-/- MPS 3.23. Every permitted vertex set, palette, system of centres and
-degree list works for the same thresholds. All leaves and all edge colours
-are distinct. Centres lie outside the permitted set of leaves. -/
-theorem lemma_3_23 (η : ℝ) (η0 : 0 < η) :
-    ∃ γ : ℝ, 0 < γ ∧ ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ {J : Type*} [Fintype J] (center : J ↪ Host n)
-      (V : Finset (Host n)) (C : Finset (Fin n)) (deg : J → ℕ), (∀ j, center j ∉ V) →
-      (1-γ)*(2*n) ≤ (V.card:ℝ) → (1-γ)*n ≤ (C.card:ℝ) → (∑ j, (deg j:ℝ)) ≤ (1-η)*n →
-      ∃ leaf : (Σ j, Fin (deg j)) ↪ Host n, (∀ a, leaf a ∈ V) ∧
-        (∀ a, nd n hn (center a.1) (leaf a) ∈ C) ∧ Function.Injective (fun a => nd n hn (center a.1) (leaf a)) := by
-  classical
-  obtain ⟨m,ml⟩ := exists_nat_gt (8/η)
-  have mp : (0:ℝ) < m := (by positivity : (0:ℝ) < 8/η).trans ml
-  let γ := η/(16*((m:ℝ)+2))
-  have γ0 : 0 < γ := by dsimp [γ]; positivity
-  have γeq : γ*(16*((m:ℝ)+2))=η := by dsimp [γ]; field_simp
-  obtain ⟨N,large⟩ := exists_nat_gt ((8*((m:ℝ)+2))/η)
-  refine ⟨γ,γ0,?_⟩
-  filter_upwards [eventually_ge_atTop N] with n big
-  intro hn J _ center V C deg outside size palette demand
-  let B := (univ : Finset (Host n)) \ V
-  let E := (univ : Finset (Fin n)) \ C
-  have bj : Fintype.card J ≤ B.card := by
-    have sub : univ.image center ⊆ B := by
-      intro v hv; obtain ⟨j,_,rfl⟩ := mem_image.mp hv; exact mem_sdiff.mpr ⟨mem_univ _,outside j⟩
-    simpa [card_image_of_injective _ center.injective] using card_le_card sub
-  have bv : B.card + V.card = 2*n+1 := by
-    have z := card_sdiff_add_card_eq_card (subset_univ V)
-    simpa [B,Host] using z
-  have ec : E.card + C.card = n := by
-    have z := card_sdiff_add_card_eq_card (subset_univ C)
-    simpa [E] using z
-  have Vcount : (B.card:ℝ) + V.card = 2*n+1 := by exact_mod_cast bv
-  have Ccount : (E.card:ℝ) + C.card = n := by exact_mod_cast ec
-  have berr : (B.card:ℝ) ≤ 2*γ*n+1 := by linarith
-  have eerr : (E.card:ℝ) ≤ γ*n := by linarith
-  have jerr : (Fintype.card J:ℝ) ≤ 2*γ*n+1 := (Nat.cast_le.mpr bj).trans berr
-  have base := (div_lt_iff₀ η0).mp (large.trans_le (Nat.cast_le.mpr big))
-  have prod := congrArg (fun x : ℝ => x*n) γeq
-  change γ*(16*((m:ℝ)+2))*n=η*n at prod
-  have gn : 0 ≤ γ*n := mul_nonneg γ0.le (Nat.cast_nonneg n)
-  let d := ⌊η*n/4⌋₊
-  have dU : (d:ℝ) ≤ η*n/4 := Nat.floor_le (by positivity)
-  have dL : η*n/4 < (d:ℝ)+1 := Nat.lt_floor_add_one _
-  apply KotzigCyclicStarForest.finite hn center V C deg d m
-  · change (∑ j, (deg j+m))+d+B.card+E.card ≤ n
-    rw [sum_add_distrib,sum_const,card_univ,nsmul_eq_mul]
-    have term := mul_le_mul_of_nonneg_right jerr mp.le
-    exact_mod_cast (show (∑ j, (deg j:ℝ))+(Fintype.card J:ℝ)*m+d+B.card+E.card ≤ n by nlinarith)
-  · have high : η*n/8 < d := by linarith
-    have step := mul_lt_mul_of_pos_left high mp
-    have a := mul_lt_mul_of_pos_right ((div_lt_iff₀ η0).mp ml) (Nat.cast_pos.mpr hn : (0:ℝ) < n)
-    exact_mod_cast (show (n:ℝ) < m*d by nlinarith)
 
 end KotzigDenseStars
 end
 
-
--- Source module: KotzigStarThinning
 section
-/- # Coupled unused vertices and colours of a randomized star forest
-Coordinates of an enlarged rainbow forest pair each leaf with its edge
-colour. Conditioning on which leaves survive preserves exact product
-marginals separately for each of the two unused pools. -/
+
 namespace KotzigStarThinning
 open Finset KotzigFinishingLaw KotzigCoupling KotzigReservoir KotzigCyclicPrescribed KotzigRandomSwitcher
 
@@ -16983,9 +14219,6 @@ def Fits (hn : 0 < n) (center : J → Host n) (deg : J → ℕ) (V : Finset (Hos
   ∃ leaf : (Σ j, Fin (deg j)) ↪ Host n, (∀ a, leaf a ∈ V) ∧
     (∀ a, nd n hn (center a.1) (leaf a) ∈ C) ∧ Function.Injective (fun a => nd n hn (center a.1) (leaf a))
 
-/- Given the enlarged forest, delete vertices and the corresponding colours.
-On all outcomes the reserve fields have the specified separate IID laws.
-The failure estimate is exponential in the smallest enlarged degree. -/
 set_option maxHeartbeats 700000 in
 theorem thin (hn : 0 < n) (center : J → Host n) (k deg : J → ℕ) (V : Finset (Host n)) (C : Finset (Fin n))
     (big : Fits hn center k V C) (r t : ℝ) (r0 : 0 ≤ r) (r1 : r ≤ 1) (t0 : 0 ≤ t) (t1 : t ≤ 1)
@@ -17051,91 +14284,16 @@ theorem thin (hn : 0 < n) (center : J → Host n) (k deg : J → ℕ) (V : Finse
 end KotzigStarThinning
 end
 
-
--- Source module: KotzigRandomStars
 section
-/- # The randomized cyclic star-forest lemma with integral degrees -/
+
 namespace KotzigRandomStars
 open Filter Finset KotzigCyclicPrescribed KotzigReservoir KotzigFinishingLaw KotzigStarThinning
-
-/- MPS 3.24 on a cyclic host. The minimum requested degree D controls the
-finite failure bound. Restricting each output field to its indicated input
-set gives exactly the unused product-random subsets in the paper. -/
-theorem lemma_3_24 (p α : ℝ) (p0 : 0 < p) (p1 : p < 1) (α0 : 0 < α) (α1 : α ≤ 1) :
-    ∃ γ : ℝ, 0 < γ ∧ ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ {J : Type*} [Fintype J] (center : J ↪ Host n)
-      (V : Finset (Host n)) (C : Finset (Fin n)) (deg : J → ℕ) (D : ℕ), (∀ j, center j ∉ V) →
-      (1-γ)*(2*n) ≤ (V.card:ℝ) → (1-γ)*n ≤ (C.card:ℝ) → (∑ j, (deg j:ℝ)) ≤ (1-p)*n → (∀ j, D ≤ deg j) →
-      ∃ (U : (Fin n ⊕ Host n → Bool) → Host n → Bool) (B : (Fin n ⊕ Host n → Bool) → Fin n → Bool),
-        HasLaw (bitMass ((1-α)*p)) U (fun _ => (1-α)*p) ∧ HasLaw (bitMass ((1-α)*p)) B (fun _ => (1-α)*p) ∧
-        prob (bitMass ((1-α)*p)) (fun w => ¬Fits hn center deg (V \ bitSet (U w)) (C \ bitSet (B w))) ≤
-          Fintype.card J * Real.exp (-(α*p/8)^2*D) := by
-  classical
-  let b := α*p
-  let s := 1-p+b/2
-  let η := b/8
-  have b0 : 0 < b := mul_pos α0 p0
-  have bp : b ≤ p := by simpa [b] using mul_le_mul_of_nonneg_right α1 p0.le
-  have s0 : 0 < s := by dsimp [s]; linarith
-  have s1 : s ≤ 1 := by dsimp [s]; linarith
-  have η0 : 0 < η := by dsimp [η]; positivity
-  obtain ⟨γ₀,g0,embed⟩ := KotzigDenseStars.lemma_3_23 η η0
-  let γ := min γ₀ (η/4)
-  obtain ⟨N,large⟩ := exists_nat_gt (2/η)
-  refine ⟨γ,lt_min g0 (by positivity),?_⟩
-  filter_upwards [embed,eventually_ge_atTop N] with n emb ge
-  intro hn J _ center V C deg D outside size pal total minDeg
-  have nn : (0:ℝ) ≤ n := Nat.cast_nonneg _
-  have jr : Fintype.card J + V.card ≤ 2*n+1 := by
-    have sub : univ.image center ⊆ univ \ V := by
-      intro v h; obtain ⟨j,_,rfl⟩ := mem_image.mp h; exact mem_sdiff.mpr ⟨mem_univ _,outside j⟩
-    have le := card_le_card sub
-    rw [card_image_of_injective _ center.injective,card_univ] at le
-    have sum := card_sdiff_add_card_eq_card (subset_univ V)
-    simpa [Host] using (Nat.add_le_add_right le V.card).trans_eq sum
-  have js : (Fintype.card J:ℝ) ≤ η*n := by
-    have eq : (Fintype.card J:ℝ) + V.card ≤ 2*n+1 := by exact_mod_cast jr
-    have left := mul_le_mul_of_nonneg_right (min_le_right γ₀ (η/4)) nn
-    have big := (div_lt_iff₀ η0).mp (large.trans_le (Nat.cast_le.mpr ge))
-    dsimp [γ] at size; nlinarith
-  let k (j : J) := ⌈(deg j:ℝ)/s⌉₊
-  have ceilL (j) : (deg j:ℝ)/s ≤ k j := Nat.le_ceil _
-  have ceilU (j) : (k j:ℝ) ≤ (deg j:ℝ)/s+1 := (Nat.ceil_lt_add_one (by positivity)).le
-  have alloc : (∑ j, (k j:ℝ)) ≤ (1-η)*n := by
-    have bound := sum_le_sum (s:=univ) (fun j _ => ceilU j)
-    rw [sum_add_distrib] at bound
-    simp only [div_eq_mul_inv,← sum_mul,sum_const,card_univ,nsmul_eq_mul,mul_one] at bound
-    have step := mul_le_mul_of_nonneg_right total (inv_nonneg.mpr s0.le)
-    have spare : (1-p)/s ≤ 1-2*η := by
-      apply (div_le_iff₀ s0).mpr
-      have cost := mul_le_mul_of_nonneg_left s1 η0.le
-      dsimp [s,η] at *; nlinarith
-    have ratio := mul_le_mul_of_nonneg_right spare nn
-    rw [div_eq_mul_inv] at ratio
-    linarith only [bound,step,js,ratio]
-  have loss := mul_le_mul_of_nonneg_right (min_le_left γ₀ (η/4)) nn
-  have big : Fits hn center k V C := emb hn center V C k outside (by dsimp [γ] at size; linarith)
-    (by dsimp [γ] at pal; linarith) alloc
-  have r0 : 0 ≤ (1-α)*p := mul_nonneg (by linarith) p0.le
-  have r1 : (1-α)*p ≤ 1 := by nlinarith
-  apply thin hn center k deg V C big ((1-α)*p) (α*p/8) r0 r1 η0.le (by change η ≤ 1; dsimp [η]; linarith) D
-  · intro j
-    have c := (div_le_iff₀ s0).mp (ceilL j)
-    have mul := mul_le_mul_of_nonneg_left s1 (Nat.cast_nonneg (k j) : (0:ℝ) ≤ k j)
-    exact (minDeg j).trans (by exact_mod_cast (show (deg j:ℝ) ≤ k j by linarith))
-  · intro j
-    have c := (div_le_iff₀ s0).mp (ceilL j)
-    have extra := mul_nonneg b0.le (Nat.cast_nonneg (k j) : (0:ℝ) ≤ k j)
-    dsimp [s,b] at *; nlinarith
 
 end KotzigRandomStars
 end
 
-
--- Source module: KotzigInducedEdgeTail
 section
-/- # Concentration of internal colour edges in a vertex reservoir
-The endpoints of an edge are distinct. A vertex can affect at most four
-oriented edges of one colour. Independence between the edges is unnecessary. -/
+
 namespace KotzigInducedEdgeTail
 open Finset Filter KotzigReservoir KotzigBoundedDifferences KotzigFinishingLaw KotzigRandomSwitcher KotzigCyclicPrescribed
 
@@ -17176,7 +14334,6 @@ private theorem bounded_tally {m : ℕ} (E : Finset (Fin m × Fin m))
         simp [touches,agree _ touches.1,agree _ touches.2]
     _ ≤ _ := by simpa using (show ((E.filter (fun e => e.1=i ∨ e.2=i)).card:ℝ) ≤ 4 by exact_mod_cast load i)
 
-/- Finite concentration at any density with an explicit exponential parameter. -/
 theorem internal_tail {n : ℕ} (hn : 0 < n) (d : Fin n) (p t x : ℝ)
     (p0 : 0 ≤ p) (p1 : p ≤ 1) (t0 : 0 ≤ t) (t4 : t*4 ≤ 1) :
     prob (bitMass p) (fun w => x ≤ |((edges (nd n hn) (bitSet w) (bitSet w) d).card:ℝ) -
@@ -17194,7 +14351,6 @@ theorem internal_tail {n : ℕ} (hn : 0 < n) (d : Fin n) (p t x : ℝ)
   have h := tail p 4 t x p0 p1 (by norm_num) t0 t4 _ (bounded_tally E (edge_load _ (nd_symm hn) (nd_two hn) univ univ d))
   simpa only [mean',tally',Nat.cast_add,Nat.cast_mul,Nat.cast_ofNat,Nat.cast_one] using h
 
-/- Each source vertex contributes exactly two oriented edges in a given colour. -/
 theorem from_count {n : ℕ} (hn : 0 < n) (X : Finset (Host n)) (d : Fin n) :
     (edges (nd n hn) X univ d).card = 2*X.card := by
   let E := edges (nd n hn) X univ d
@@ -17212,9 +14368,6 @@ theorem from_count {n : ℕ} (hn : 0 < n) (X : Finset (Host n)) (d : Fin n) :
 theorem edges_count {n : ℕ} (hn : 0 < n) (d : Fin n) : (edges (nd n hn) univ univ d).card = 2*(2*n+1) := by
   simpa using from_count hn univ d
 
-/- An independent thinning on the source side of an arbitrary edge set also
-has a quantitative upper tail. The source set can be fixed after exposing
-the active union, before drawing the thinning mask. -/
 theorem left_tail {n : ℕ} (hn : 0 < n) (X Z : Finset (Host n)) (d : Fin n) (p t x : ℝ)
     (p0 : 0 ≤ p) (p1 : p ≤ 1) (t0 : 0 ≤ t) (t4 : t*4 ≤ 1) :
     prob (bitMass p) (fun w => x ≤ |((edges (nd n hn) (X ∩ bitSet w) Z d).card:ℝ) -
@@ -17233,12 +14386,8 @@ theorem left_tail {n : ℕ} (hn : 0 < n) (X Z : Finset (Host n)) (d : Fin n) (p 
 end KotzigInducedEdgeTail
 end
 
-
--- Source module: KotzigSmallTreeOccupancy
 section
-/- # Edges from designated small-tree vertices into the active reservoirs
-Quantitative form of property R2 in MPS Lemma 6.6. First expose the active
-union, then expose the fresh mask assigning its special vertices. -/
+
 namespace KotzigSmallTreeOccupancy
 open Finset Filter KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigThinning
   KotzigCyclicPrescribed KotzigRandomSwitcher KotzigInducedEdgeTail KotzigExactRequest
@@ -17289,9 +14438,6 @@ private theorem union {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ) (nn : ∀ w, 0
   have point := sub w
   by_cases a : A w <;> by_cases b : B w <;> by_cases e : E w <;> simp_all
 
-/- For a single colour, up to an additive error (1+b)x, the maximum
-expected count in this bound is b p² times the full directed class. The
-vertex mask has density b and the active vertex union has density p. -/
 theorem single {n : ℕ} (hn : 0 < n) {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ) (nn : ∀ w, 0 ≤ ρ w)
     (norm : ∑ w, ρ w = 1) (A : Ω → Field n) (c p k b t x : ℝ)
     (p0 : 0 ≤ p) (p1 : p ≤ 1) (k0 : 0 ≤ k) (k1 : k ≤ 1) (b0 : 0 ≤ b) (b1 : b ≤ 1)
@@ -17339,12 +14485,8 @@ theorem single {n : ℕ} (hn : 0 < n) {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ
 end KotzigSmallTreeOccupancy
 end
 
-
--- Source module: KotzigReservoirEnlargement
 section
-/- # Enlarging a product-marginal reservoir using fresh coins
-The added set is a mask of the unused coordinates. Its own marginal and the
-marginal of the enlarged reservoir are computed on the same probability space. -/
+
 namespace KotzigReservoirEnlargement
 open Finset KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigThinning
 variable {Ω A : Type*} [Fintype Ω] [Fintype A] [DecidableEq A]
@@ -17394,10 +14536,8 @@ theorem norm (ρ : Ω → ℝ) (W : Ω → A → Bool) (q : A → ℝ) (law : Ha
 end KotzigReservoirEnlargement
 end
 
-
--- Source module: KotzigAdaptiveSampling
 section
-/- # Sampling a fresh field whose implementation depends on the old outcome -/
+
 namespace KotzigAdaptiveSampling
 open Finset KotzigCoupling KotzigFinishingLaw KotzigThinning
 variable {Ω Z A : Type*} [Fintype Ω] [Fintype Z] [Fintype A] [DecidableEq A]
@@ -17422,8 +14562,6 @@ theorem mask_law (ρ : Ω → ℝ) (σ : Z → ℝ) (X : Ω → A → Bool) (Y :
   rw [integrate,integrate]; apply sum_congr rfl; intro w _
   exact congrArg (ρ w * ·) (ylaw w (fun z => E (masked true (X w) z)))
 
-/- The contribution of outcomes satisfying a core condition is at most
-the common conditional failure bound. -/
 theorem conditional_bound (ρ : Ω → ℝ) (σ : Z → ℝ) (nn : ∀ w, 0 ≤ ρ w)
     (norm : ∑ w, ρ w=1) (good : Ω → Prop) (E : Ω × Z → Prop) (b : ℝ) (b0 : 0 ≤ b)
     (bound : ∀ w, good w → prob σ (fun z => E (w,z)) ≤ b) :
@@ -17442,10 +14580,8 @@ theorem conditional_bound (ρ : Ω → ℝ) (σ : Z → ℝ) (nn : ∀ w, 0 ≤ 
 end KotzigAdaptiveSampling
 end
 
-
--- Source module: KotzigStarCore
 section
-/- # Combining a prescribed-centre star forest with a rainbow core -/
+
 namespace KotzigStarCore
 open Finset KotzigReservoir KotzigCoupling KotzigCyclicPrescribed KotzigRandomSwitcher KotzigCoreLeaves
   KotzigStarThinning KotzigReservoirEnlargement KotzigThinning KotzigFinishingLaw
@@ -17498,10 +14634,8 @@ theorem attach (hn : 0 < n) (f : I ↪ Host n) (R : I → I → Prop) (P : J →
 end KotzigStarCore
 end
 
-
--- Source module: KotzigConditionalStars
 section
-/- # Extending a random core conditionally by large stars -/
+
 namespace KotzigConditionalStars
 open Filter Finset KotzigCyclicPrescribed KotzigReservoir KotzigCoupling KotzigFinishingLaw
   KotzigStarThinning KotzigAdaptiveSampling KotzigStarCore KotzigThinning KotzigReservoirEnlargement
@@ -17517,64 +14651,11 @@ theorem used_law {Ω Z A : Type*} [Fintype Ω] [Fintype Z] [Fintype A] [Decidabl
     (flip_law ρ X _ xl) ul
   exact flip_law _ _ _ rest
 
-/- Every original event is preserved by projection. Conditional on any
-eligible original outcome, the star failure is exponentially small in D. -/
-theorem extension (p α : ℝ) (p0 : 0 < p) (p1 : p < 1) (α0 : 0 < α) (α1 : α ≤ 1) :
-    ∃ δ : ℝ, 0 < δ ∧ ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ {I J : Type*} [Fintype I] [Fintype J]
-      (R : I → I → Prop) (P : J ↪ I) (deg : J → ℕ) (D : ℕ), (∑ j, (deg j:ℝ)) ≤ (1-p)*n → (∀ j, D ≤ deg j) →
-      ∀ {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ), (∀ w, 0 ≤ ρ w) → ∀ (f : Ω → I ↪ Host n)
-      (X : Ω → Host n → Bool) (Y : Ω → Fin n → Bool) (γ : ℝ), HasLaw ρ X (fun _ => γ) → HasLaw ρ Y (fun _ => γ) →
-      ∃ (θ : Ω × (Fin n ⊕ Host n → Bool) → ℝ) (V : Ω × (Fin n ⊕ Host n → Bool) → Host n → Bool)
-        (C : Ω × (Fin n ⊕ Host n → Bool) → Fin n → Bool),
-        (∀ w, 0 ≤ θ w) ∧ (∀ E, prob θ (fun w => E w.1)=prob ρ E) ∧
-        HasLaw θ V (fun _ => 1-(1-γ)*((1-α)*p)) ∧ HasLaw θ C (fun _ => 1-(1-γ)*((1-α)*p)) ∧
-        (∀ w, bitSet (X w.1) ⊆ bitSet (V w)) ∧ (∀ w, bitSet (Y w.1) ⊆ bitSet (C w)) ∧
-        prob θ (fun w => (Core hn (f w.1) R (bitSet (X w.1)) (bitSet (Y w.1)) ∧ Dense δ (X w.1) (Y w.1)) ∧
-          ¬Extended hn (f w.1) R P deg (bitSet (V w)) (bitSet (C w)) (bitSet (X w.1)) (bitSet (Y w.1))) ≤
-          Fintype.card J * Real.exp (-(α*p/8)^2*D) := by
-  classical
-  obtain ⟨δ,δ0,star⟩ := KotzigRandomStars.lemma_3_24 p α p0 p1 α0 α1
-  refine ⟨δ,δ0,?_⟩
-  filter_upwards [star] with n build
-  intro hn I J _ _ R P deg D size minDeg Ω _ ρ nn f X Y γ xl yl
-  let r := (1-α)*p
-  have r0 : 0 ≤ r := mul_nonneg (by linarith) p0.le
-  have r1 : r ≤ 1 := by dsimp [r]; nlinarith
-  let eligible w := Core hn (f w) R (bitSet (X w)) (bitSet (Y w)) ∧ Dense δ (X w) (Y w)
-  let localFail w (u : (Fin n ⊕ Host n → Bool) → Host n → Bool) (b : (Fin n ⊕ Host n → Bool) → Fin n → Bool) (z) :=
-    ¬Fits hn (P.trans (f w)) deg ((univ \ bitSet (X w)) \ bitSet (u z)) ((univ \ bitSet (Y w)) \ bitSet (b z))
-  let limit := (Fintype.card J:ℝ)*Real.exp (-(α*p/8)^2*D)
-  have choice (w) : ∃ u b, HasLaw (bitMass r) u (fun _ => r) ∧ HasLaw (bitMass r) b (fun _ => r) ∧
-      (eligible w → prob (bitMass r) (localFail w u b) ≤ limit) := by
-    by_cases e : eligible w
-    · have out (j) : (P.trans (f w)) j ∉ univ \ bitSet (X w) :=
-        fun h => (mem_sdiff.mp h).2 (e.1.2.1 (P j))
-      obtain ⟨u,b,ul,bl,bound⟩ := build hn (P.trans (f w)) _ _ deg D out e.2.1 e.2.2 size minDeg
-      exact ⟨u,b,ul,bl,fun _ => bound⟩
-    · exact ⟨fun w v => w (.inr v),fun w c => w (.inl c),by simpa using KotzigProductCoordinates.pull r Function.Embedding.inr true,
-        by simpa using KotzigProductCoordinates.pull r Function.Embedding.inl true,fun h => (e h).elim⟩
-  choose u b ul bl bound using choice
-  let V (w : Ω × (Fin n ⊕ Host n → Bool)) := used (X w.1) (u w.1 w.2)
-  let C (w : Ω × (Fin n ⊕ Host n → Bool)) := used (Y w.1) (b w.1 w.2)
-  let θ := joint ρ (bitMass r (A:=Fin n ⊕ Host n))
-  have sub {A : Type} [Fintype A] (x z : A → Bool) : bitSet x ⊆ bitSet (used x z) := by
-    intro a ha; have yes : x a=true := (mem_filter.mp ha).2
-    simp [used,KotzigReservoirEnlargement.flip,masked,bitSet,yes]
-  refine ⟨θ,V,C,fun w => mul_nonneg (nn _) (bitMass_nonneg r0 r1 _),fun E => marginal ρ (fun _ => r) E,
-    used_law ρ _ X u γ r xl ul,used_law ρ _ Y b γ r yl bl,fun _ => sub _ _,fun _ => sub _ _,?_⟩
-  apply conditional_bound ρ _ nn (norm ρ X _ xl) eligible _ limit (by dsimp [limit]; positivity)
-  intro w yes
-  apply (prob_mono _ (bitMass_nonneg r0 r1) _).trans (bound w yes)
-  intro z fail star
-  exact fail (KotzigStarCore.attach hn (f w) R P deg (X w) (u w z) (Y w) (b w z) yes.1 star)
-
 end KotzigConditionalStars
 end
 
-
--- Source module: KotzigDenseStarsFinite
 section
-/- # A polynomial finite gate for dense cyclic star forests -/
+
 namespace KotzigDenseStarsFinite
 open Finset KotzigCyclicPrescribed KotzigRandomSwitcher
 
@@ -17644,10 +14725,8 @@ theorem embed (η : ℝ) (η0 : 0 < η) (η1 : η ≤ 1) {n : ℕ} (hn : 0 < n)
 end KotzigDenseStarsFinite
 end
 
-
--- Source module: KotzigRandomStarsFinite
 section
-/- # A finite randomized star-forest estimate -/
+
 namespace KotzigRandomStarsFinite
 open Finset KotzigCyclicPrescribed KotzigReservoir KotzigFinishingLaw KotzigStarThinning
 
@@ -17730,10 +14809,8 @@ theorem build (p α : ℝ) (p0 : 0 < p) (p1 : p < 1) (α0 : 0 < α) (α1 : α �
 end KotzigRandomStarsFinite
 end
 
-
--- Source module: KotzigConditionalStarsFinite
 section
-/- # A finite conditional large-star extension -/
+
 namespace KotzigConditionalStarsFinite
 open Finset KotzigCyclicPrescribed KotzigReservoir KotzigCoupling KotzigFinishingLaw
   KotzigStarThinning KotzigAdaptiveSampling KotzigStarCore KotzigThinning KotzigReservoirEnlargement
@@ -17789,10 +14866,8 @@ theorem extension (p α : ℝ) (p0 : 0 < p) (p1 : p < 1) (α0 : 0 < α) (α1 : �
 end KotzigConditionalStarsFinite
 end
 
-
--- Source module: KotzigCoreDensity
 section
-/- # Concentration of the original random core's available resources -/
+
 namespace KotzigCoreDensity
 open Finset Filter KotzigReservoir KotzigFinishingLaw KotzigCyclicPrescribed KotzigConditionalStars
 variable {n : ℕ} {Ω : Type*} [Fintype Ω]
@@ -17836,8 +14911,6 @@ theorem dense_failure (ρ : Ω → ℝ) (nn : ∀ w, 0 ≤ ρ w) (X : Ω → Hos
   have monot : -t^2*(2*n+1) ≤ -t^2*n := mul_le_mul_of_nonpos_left (by linarith [Nat.cast_nonneg (α:=ℝ) n]) (neg_nonpos.mpr (sq_nonneg t))
   linarith [vc.trans (Real.exp_le_exp.mpr monot)]
 
-/- Transfer the conditional failure estimate to the event that an eligible
-embedding fails, allowing the original core density event to fail. -/
 theorem remove_dense {Z : Type*} [Fintype Z] (θ : Z → ℝ) (nn : ∀ z, 0 ≤ θ z)
     (old rich fail : Z → Prop) :
     prob θ (fun w => old w ∧ fail w) ≤ prob θ (fun w => (old w ∧ rich w) ∧ fail w)+prob θ (fun w => ¬rich w) :=
@@ -17848,10 +14921,8 @@ theorem remove_dense {Z : Type*} [Fintype Z] (θ : Z → ℝ) (nn : ∀ z, 0 ≤
 end KotzigCoreDensity
 end
 
-
--- Source module: KotzigRaiseBothPools
 section
-/- # Raising the two product marginals to the requested final density -/
+
 namespace KotzigRaiseBothPools
 open Finset KotzigCoupling KotzigReservoir KotzigThinning KotzigFinishingLaw KotzigReservoirEnlargement
 variable {Ω A B : Type*} [Fintype Ω] [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B]
@@ -17884,10 +14955,8 @@ theorem raise (ρ : Ω → ℝ) (nn : ∀ w, 0 ≤ ρ w) (V : Ω → A → Bool)
 end KotzigRaiseBothPools
 end
 
-
--- Source module: KotzigLargeStarExtension
 section
-/- # Extending a randomized cyclic rainbow embedding by a large star forest -/
+
 namespace KotzigLargeStarExtension
 open Filter Finset KotzigCyclicPrescribed KotzigFinishingLaw KotzigReservoir KotzigStarCore
   KotzigConditionalStars KotzigCoreDensity
@@ -17895,71 +14964,11 @@ open Filter Finset KotzigCyclicPrescribed KotzigFinishingLaw KotzigReservoir Kot
 abbrev Space (Ω : Type*) (n : ℕ) := ((Ω × (Fin n ⊕ Host n → Bool)) × (Host n → Bool)) × (Fin n → Bool)
 def original {Ω : Type*} {n : ℕ} (w : Space Ω n) := w.1.1.1
 
-/- Exact final pool laws and an explicit error bound. The old core, its
-vertex and colour pools and every other old event retain their joint law.
-The term for a failure of the input core can simply be added separately. -/
-theorem lemma_6_3 (p β : ℝ) (p1 : p < 1) (β0 : 0 < β) (βp : β < p) :
-    ∃ γmax t : ℝ, 0 < γmax ∧ 0 < t ∧ ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n,
-      ∀ {I J : Type*} [Fintype I] [Fintype J] (R : I → I → Prop) (P : J ↪ I) (deg : J → ℕ) (D : ℕ),
-      (∑ j, (deg j:ℝ)) ≤ (1-p)*n → (∀ j, D ≤ deg j) →
-      ∀ {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ), (∀ w, 0 ≤ ρ w) → ∀ (f : Ω → I ↪ Host n)
-      (X : Ω → Host n → Bool) (Y : Ω → Fin n → Bool) (γ : ℝ), 0 ≤ γ → γ ≤ γmax →
-      HasLaw ρ X (fun _ => γ) → HasLaw ρ Y (fun _ => γ) →
-      ∃ (θ : Space Ω n → ℝ) (V : Space Ω n → Host n → Bool) (C : Space Ω n → Fin n → Bool),
-        (∀ w, 0 ≤ θ w) ∧ (∀ E, prob θ (fun w => E (original w))=prob ρ E) ∧
-        HasLaw θ V (fun _ => 1-p+β) ∧ HasLaw θ C (fun _ => 1-p+β) ∧
-        (∀ w, bitSet (X (original w)) ⊆ bitSet (V w)) ∧ (∀ w, bitSet (Y (original w)) ⊆ bitSet (C w)) ∧
-        prob θ (fun w => Core hn (f (original w)) R (bitSet (X (original w))) (bitSet (Y (original w))) ∧
-          ¬Extended hn (f (original w)) R P deg (bitSet (V w)) (bitSet (C w)) (bitSet (X (original w))) (bitSet (Y (original w)))) ≤
-          2*Real.exp (-t^2*n) + Fintype.card J * Real.exp (-(β/16)^2*D) := by
-  let α := β/(2*p)
-  have p0 := β0.trans βp
-  have α0 : 0 < α := by dsimp [α]; positivity
-  have α1 : α ≤ 1 := (div_le_one (by positivity)).mpr (by linarith)
-  have rate : α*p=β/2 := by dsimp [α]; field_simp
-  obtain ⟨δ,δ0,conditional⟩ := extension p α p0 p1 α0 α1
-  let t := min (δ/8) (1/8)
-  let γmax := min t α
-  have t0 : 0 < t := lt_min (by positivity) (by norm_num)
-  have t8 : t ≤ 1/8 := min_le_right _ _
-  have td : t ≤ δ/8 := min_le_left _ _
-  refine ⟨γmax,t,lt_min t0 α0,t0,?_⟩
-  filter_upwards [conditional] with n ext
-  intro hn I J _ _ R P deg D size minDeg Ω _ ρ nn f X Y γ γ0 γsmall xl yl
-  have γt : γ ≤ t := γsmall.trans (min_le_left ..)
-  have γα : γ ≤ α := γsmall.trans (min_le_right ..)
-  obtain ⟨τ,V,C,τ0,left,vl,cl,subV,subC,bound⟩ := ext hn R P deg D size minDeg ρ nn f X Y γ xl yl
-  let s := 1-(1-γ)*((1-α)*p)
-  have sh : s ≤ 1-p+β := by
-    have cp := mul_le_mul_of_nonneg_right γα p0.le
-    have pos := mul_nonneg γ0 (mul_nonneg α0.le p0.le)
-    dsimp [s]; nlinarith
-  obtain ⟨θ,V',C',θ0,keep,vl',cl',vv,cc⟩ := KotzigRaiseBothPools.raise τ τ0 V C s (1-p+β) sh (by linarith) vl cl
-  refine ⟨θ,V',C',θ0,fun E => (keep _).trans (left E),vl',cl',fun w => (subV w.1.1).trans (vv w),
-    fun w => (subC w.1.1).trans (cc w),?_⟩
-  let old w := Core hn (f w) R (bitSet (X w)) (bitSet (Y w))
-  let fail (w : Ω × (Fin n ⊕ Host n → Bool)) := ¬Extended hn (f w.1) R P deg (bitSet (V w)) (bitSet (C w)) (bitSet (X w.1)) (bitSet (Y w.1))
-  have rich := dense_failure ρ nn X Y γ t δ γ0 (by linarith) t0.le (by linarith) (by linarith) xl yl
-  have both := remove_dense τ τ0 (fun w => old w.1) (fun w => Dense δ (X w.1) (Y w.1)) fail
-  rw [left (fun w => ¬Dense δ (X w) (Y w))] at both
-  have first := prob_mono θ θ0 (E:=fun w => old (original w) ∧
-    ¬Extended hn (f (original w)) R P deg (bitSet (V' w)) (bitSet (C' w)) (bitSet (X (original w))) (bitSet (Y (original w))))
-    (F:=fun w => old w.1.1.1 ∧ fail w.1.1) (by
-      rintro w ⟨o,no⟩; exact ⟨o,fun h => no (enlarge h (vv w) (cc w))⟩)
-  rw [keep (fun w => old w.1 ∧ fail w)] at first
-  have coeff : α*p/8=β/16 := by rw [rate]; ring
-  rw [coeff] at bound
-  exact first.trans (both.trans ((add_le_add bound rich).trans_eq (add_comm ..)))
-
 end KotzigLargeStarExtension
 end
 
-
--- Source module: KotzigLargeStarExtensionFinite
 section
-/- # A quantitative randomized large-star extension
-The allowed initial density and host-size condition are polynomial in beta.
-The original law and exact enlarged-pool laws are preserved. -/
+
 namespace KotzigLargeStarExtensionFinite
 open Finset KotzigCyclicPrescribed KotzigFinishingLaw KotzigReservoir KotzigStarCore
   KotzigConditionalStars KotzigCoreDensity KotzigLargeStarExtension
@@ -18028,12 +15037,8 @@ theorem extension (p β : ℝ) (p1 : p < 1) (β0 : 0 < β) (βp : β < p)
 end KotzigLargeStarExtensionFinite
 end
 
-
--- Source module: KotzigInducedStars
 section
-/- # A random star extension on actual induced vertex sets
-Old images remain fixed, and new vertices and edges avoid the old pools.
-This preserves any protected leftover pools inside those old pools. -/
+
 namespace KotzigInducedStars
 open Finset SimpleGraph KotzigStarStep KotzigCoreLeaves KotzigStarCore
 open KotzigReservoir KotzigCoupling KotzigCyclicPrescribed KotzigFinishingLaw KotzigLargeStarExtension
@@ -18140,7 +15145,6 @@ theorem extension {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A)
   have cardinal : (Fintype.card J:ℝ) ≤ R.card := by exact_mod_cast (by simpa using J.card_le_univ : Fintype.card J ≤ R.card)
   exact add_le_add le_rfl (mul_le_mul_of_nonneg_right cardinal (Real.exp_pos _).le)
 
-/- Reserved subsets of the old pools remain unused after the star step. -/
 theorem preserve_pools {A : Type*} [DecidableEq A] (G : SimpleGraph A) (R S : Finset A)
     {n : ℕ} (hn : 0 < n) (f : R ↪ Host n)
     (V oldV ZV : Finset (Host n)) (C oldC ZC : Finset (Fin n))
@@ -18174,19 +15178,12 @@ theorem preserve_pools {A : Type*} [DecidableEq A] (G : SimpleGraph A) (R S : Fi
 end KotzigInducedStars
 end
 
-
--- Source module: KotzigSmallForest
 section
-/- # Greedy rainbow embedding of a forest in two pairs of reservoirs
-A designated vertex consumes one target and one colour from its own pools.
-Root vertices can be assigned an unused auxiliary colour as well. The
-degree conditions depend only on the number of vertices of the given type. -/
+
 namespace KotzigSmallForest
 open Finset SimpleGraph KotzigRandomSwitcher KotzigCyclicPrescribed KotzigCoreLeaves
 variable {I : Type*} [Fintype I] [DecidableEq I]
 
-/- An endpoint of a longest path in an induced forest has at most one
-neighbour in that induced forest. Allows isolated vertices and empty edge sets. -/
 theorem peel (T : SimpleGraph I) (forest : T.IsAcyclic) (S : Finset I) (ne : S.Nonempty) :
     ∃ u ∈ S, ∃ p : I, ∀ j ∈ S, T.Adj u j → j=p := by
   classical
@@ -18301,8 +15298,6 @@ private theorem grow {n : ℕ} (hn : 0 < n) (T : SimpleGraph I) (S : Finset I) (
     · simpa [Function.update_of_ne (show i ≠ u by grind),Function.update_of_ne (show j ≠ u by grind)]
         using h.edge i hsi j hsj adj
 
-/- For each type separately, degree at least three times its population
-suffices. The constructed map embeds every edge of an actual finite forest. -/
 theorem embed {n : ℕ} (hn : 0 < n) (T : SimpleGraph I) (forest : T.IsAcyclic) (label : I → Bool)
     (Y : Bool → Finset (Host n)) (D : Bool → Finset (Fin n))
     (yd : Disjoint (Y false) (Y true)) (dd : Disjoint (D false) (D true))
@@ -18343,10 +15338,8 @@ theorem embed {n : ℕ} (hn : 0 < n) (T : SimpleGraph I) (forest : T.IsAcyclic) 
 end KotzigSmallForest
 end
 
-
--- Source module: KotzigSmallTreeReservoirs
 section
-/- # The simultaneous degree and occupancy events for MPS Lemma 6.6 -/
+
 namespace KotzigSmallTreeReservoirs
 open Finset Filter KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigThinning KotzigCyclicPrescribed
   KotzigRandomSwitcher KotzigExactRequest KotzigSmallTreeOccupancy
@@ -18364,12 +15357,6 @@ theorem degree {n : ℕ} (hn : 0 < n) {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ
   rw [h (fun z => ∃ v, ((KotzigDegrees.available (nd n hn) z v).card:ℝ) < c*a*n)]
   simpa using KotzigDegrees.degrees_failure (nd n hn) (nd_two hn) c a c0 a0 c1 a1
 
-private theorem degree_small (c a ε : ℝ) (c0 : 0 < c) (a0 : 0 < a) (ε0 : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, (2*(n:ℝ)+1)*(2*Real.exp (-(c*a*n)/8)) < ε := by
-  filter_upwards [(KotzigDegrees.degrees_rate c0 a0).eventually_lt_const ε0,eventually_ge_atTop 1] with n lt hn
-  have h : (1:ℝ) ≤ n := by exact_mod_cast hn
-  nlinarith [mul_nonneg (sub_nonneg.mpr h) (show 0 ≤ (2*(n:ℝ)+1)*(2*Real.exp (-(c*a*n)/8)) by positivity)]
-
 theorem three {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ) (nn : ∀ w, 0 ≤ ρ w)
     (A B C E : Ω → Prop) (sub : ∀ w, E w → A w ∨ B w ∨ C w) :
     prob ρ E ≤ prob ρ A+prob ρ B+prob ρ C := by
@@ -18379,95 +15366,11 @@ theorem three {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ) (nn : ∀ w, 0 ≤ ρ 
   have point := sub w
   by_cases a : A w <;> by_cases b : B w <;> by_cases c : C w <;> by_cases e : E w <;> (simp_all; try linarith [nn w])
 
-/- Expose an active product-marginal field, then assign its designated
-vertices with a fresh mask. The colour mask splits the active q/2 palette
-into two equal parts. All colours satisfy the R2 bound simultaneously. -/
-theorem prepared_whp (q p b ν ε : ℝ) (q0 : 0 < q) (q1 : q ≤ 1) (p0 : 0 < p) (p1 : p ≤ 1)
-    (b0 : 0 < b) (b1 : b < 1) (ν0 : 0 < ν) (ε0 : 0 < ε) (room : 6*b*p^2 ≤ ν/4) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ), (∀ w, 0 ≤ ρ w) →
-      (∑ w, ρ w) = 1 → ∀ A : Ω → Field n, HasLaw ρ A (rates (q/2) p) →
-      prob (extend ρ (rates (1/2) b)) (fun w => ¬Prepared hn (A w.1) (masked false (A w.1) w.2)
-        (masked true (A w.1) w.2) q p b ν) < ε := by
-  let δ := ν/8
-  let t := min (1/4:ℝ) (δ/96)
-  have δ0 : 0 < δ := by dsimp [δ]; positivity
-  have t0 : 0 < t := lt_min (by norm_num) (by positivity)
-  have t4 : t*4 ≤ 1 := by have := min_le_left (1/4:ℝ) (δ/96); dsimp [t]; linarith
-  have ts : 96*t ≤ δ := by have := min_le_right (1/4:ℝ) (δ/96); dsimp [t]; linarith
-  let z := Real.exp (-t*δ/2)
-  have z1 : z < 1 := Real.exp_lt_one_iff.mpr (by nlinarith [mul_pos t0 δ0])
-  have lim := (tendsto_pow_const_mul_const_pow_of_lt_one 1 (Real.exp_pos (-t*δ/2)).le z1).const_mul (4:ℝ)
-  simp only [pow_one,mul_zero] at lim
-  have small : 0 < ε/3 := by positivity
-  have positive := sub_pos.mpr b1
-  filter_upwards [lim.eventually_lt_const small,degree_small (q/4) (p*b) _ (by positivity) (by positivity) small,
-    degree_small (q/4) (p*(1-b)) _ (by positivity) (by positivity) small,eventually_ge_atTop 1] with n geo goodD goodB hn'
-  intro hn Ω _ ρ nn norm A law
-  classical
-  let mask : Fin n ⊕ Host n → ℝ := rates (1/2) b
-  let ρ' := extend ρ mask
-  let B (w : Ω × Field n) := masked false (A w.1) w.2
-  let D (w : Ω × Field n) := masked true (A w.1) w.2
-  have bl : HasLaw ρ' B (rates (q/4) (p*(1-b))) := by
-    have eq : (fun i => rates (K:=Fin n) (V:=Host n) (q/2) p i*(1-mask i)) = rates (q/4) (p*(1-b)) := by
-      funext i; cases i
-      · dsimp [rates,mask]; ring
-      · rfl
-    simpa only [Bool.false_eq_true,↓reduceIte,eq] using thin_law ρ A (rates (q/2) p) mask law false
-  have dl : HasLaw ρ' D (rates (q/4) (p*b)) := by
-    have eq : (fun i => rates (K:=Fin n) (V:=Host n) (q/2) p i*mask i) = rates (q/4) (p*b) := by
-      funext i; cases i
-      · dsimp [rates,mask]; ring
-      · rfl
-    simpa only [↓reduceIte,eq] using thin_law ρ A (rates (q/2) p) mask law true
-  let Low (Y : Ω × Field n → Field n) (s : ℝ) (w : Ω × Field n) :=
-    ∃ v, ((KotzigDegrees.available (nd n hn) (Y w) v).card:ℝ) < (q/4)*s*n
-  have lb : prob ρ' (Low B (p*(1-b))) < ε/3 := (degree hn ρ' B _ _ (by positivity) (by linarith)
-    (by positivity) ((mul_le_mul_of_nonneg_left (show 1-b ≤ 1 by linarith) p0.le).trans (by simpa using p1)) bl).trans_lt goodB
-  have ld : prob ρ' (Low D (p*b)) < ε/3 := (degree hn ρ' D _ _ (by positivity) (by linarith)
-    (by positivity) ((mul_le_mul_of_nonneg_left b1.le p0.le).trans (by simpa using p1)) dl).trans_lt goodD
-  let heavy (d : Fin n) (w : Ω × Field n) := ν*n/2 < ((edges (nd n hn) (verts (D w)) (verts (A w.1)) d).card:ℝ)
-  have nn' (w : Ω × Field n) : 0 ≤ ρ' w := mul_nonneg (nn _) (weight_nonneg mask
-    (fun i => by cases i <;> first | exact b0.le | norm_num [mask,rates])
-    (fun i => by cases i <;> first | exact b1.le | norm_num [mask,rates]) _)
-  have nr : 1 ≤ (n:ℝ) := by exact_mod_cast hn'
-  have limit (d) : prob ρ' (heavy d) ≤ 4*z^n := by
-    apply le_trans (prob_mono ρ' nn' ?_) ((single hn ρ nn norm A (q/2) p (1/2) b t (δ*n) p0.le p1
-      (by norm_num) (by norm_num) b0.le b1.le t0.le t4 law d).trans ?_)
-    · intro w large
-      apply lt_of_le_of_lt _ large
-      change b*p^2*(2*(2*(n:ℝ)+1))+(1+b)*(δ*n) ≤ ν*n/2
-      dsimp [δ]
-      nlinarith [mul_le_mul_of_nonneg_right room (Nat.cast_nonneg (α:=ℝ) n),
-        mul_nonneg (mul_nonneg b0.le (sq_nonneg p)) (sub_nonneg.mpr nr),
-        mul_nonneg (sub_nonneg.mpr b1.le) (mul_nonneg ν0.le (Nat.cast_nonneg (α:=ℝ) n))]
-    · rw [show z^n = Real.exp (n*(-t*δ/2)) by rw [Real.exp_nat_mul]]
-      apply mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (by norm_num)
-      nlinarith [mul_nonneg (sub_nonneg.mpr nr) (sq_nonneg t),
-        mul_nonneg (mul_nonneg t0.le (sub_nonneg.mpr ts)) (Nat.cast_nonneg (α:=ℝ) n)]
-  have uni := union_bound univ ρ' (fun w _ => nn' w) univ heavy _ (fun d _ => limit d)
-  have hv : prob ρ' (fun w => ∃ d, heavy d w) < ε/3 := by
-    apply lt_of_le_of_lt _ (show (n:ℝ)*(4*z^n) < ε/3 by linarith)
-    simp only [card_univ,Fintype.card_fin] at uni
-    apply le_trans _ uni
-    unfold prob
-    apply sum_le_sum
-    intro w _
-    by_cases h : ∃ d, heavy d w <;> simp [h]
-  apply lt_of_le_of_lt (three ρ' nn' (Low B (p*(1-b))) (Low D (p*b)) (fun w => ∃ d, heavy d w) _ ?_) _
-  · intro w fail
-    by_contra! no
-    exact fail ⟨fun v => le_of_not_gt (fun h => no.1 ⟨v,h⟩),
-      fun v => le_of_not_gt (fun h => no.2.1 ⟨v,h⟩),fun d => le_of_not_gt (fun h => no.2.2 d h)⟩
-  · linarith
-
 end KotzigSmallTreeReservoirs
 end
 
-
--- Source module: KotzigSmallCore
 section
-/- # Embedding the starting forest with replete anchors outside the active pool -/
+
 namespace KotzigSmallCore
 open Finset KotzigReservoir KotzigCoupling KotzigCyclicPrescribed KotzigRandomSwitcher KotzigCoreLeaves
   KotzigExactRequest KotzigConditionalRepletion KotzigThinning KotzigSmallTreeReservoirs
@@ -18499,8 +15402,6 @@ private theorem exterior {n : ℕ} (hn : 0 < n) (X Y A : Finset (Host n)) (sub :
   have cr : ((E.filter (fun e => e.2 ∈ A)).card:ℝ) + (edges c X (univ \ A) d).card = 2*X.card := by exact_mod_cast eq.trans full
   linarith [show ((E.filter (fun e => e.2 ∈ A)).card:ℝ) ≤ (edges c Y A d).card by exact_mod_cast card_le_card inside,sparse d]
 
-/- The embedding already reserves, in the complement of the active union,
-a linear supply of edges of each colour incident with its designated image. -/
 theorem embed {n : ℕ} (hn : 0 < n) (T : SimpleGraph I) (forest : T.IsAcyclic) (label : I → Bool)
     (A m : Field n) (q p b ν : ℝ) (prep : Prepared hn A (masked false A m) (masked true A m) q p b ν)
     (small : 3*((univ.filter (fun i => label i=false)).card:ℝ) ≤ (q/4)*(p*(1-b))*n)
@@ -18541,10 +15442,8 @@ theorem embed {n : ℕ} (hn : 0 < n) (T : SimpleGraph I) (forest : T.IsAcyclic) 
 end KotzigSmallCore
 end
 
-
--- Source module: KotzigSmallTreeStart
 section
-/- # A random small-forest embedding with repletion in a fresh leftover reservoir -/
+
 namespace KotzigSmallTreeStart
 open Finset Filter KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigThinning KotzigCyclicPrescribed
   KotzigExactRequest KotzigConditionalRepletion KotzigSmallTreeReservoirs KotzigSmallCore KotzigReservoirEnlargement
@@ -18557,80 +15456,11 @@ theorem union {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ) (nn : ∀ w, 0 ≤ ρ 
   have point := sub w
   by_cases a : A w <;> by_cases b : B w <;> by_cases e : E w <;> simp_all
 
-/- The embedding is chosen from the first two fields. The third, fresh
-mask samples previously unused coordinates for the final repletion event.
-Its colour and vertex probabilities are allowed to differ. -/
-theorem start (q p b ν k l ε : ℝ) (q0 : 0 < q) (q1 : q ≤ 1) (p0 : 0 < p) (p1 : p ≤ 1)
-    (b0 : 0 < b) (b1 : b < 1) (ν0 : 0 < ν) (k0 : 0 ≤ k) (k1 : k ≤ 1) (l0 : 0 < l) (l1 : l ≤ 1)
-    (ε0 : 0 < ε) (room : 6*b*p^2 ≤ ν/4) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ {I : Type*} [Fintype I] [DecidableEq I]
-      (T : SimpleGraph I), T.IsAcyclic → ∀ label : I → Bool,
-      3*((univ.filter (fun i => label i=false)).card:ℝ) ≤ (q/4)*(p*(1-b))*n →
-      3*((designated label).card:ℝ) ≤ (q/4)*(p*b)*n → ν*n/2 ≤ ((designated label).card:ℝ) →
-      ∀ {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ), (∀ w, 0 ≤ ρ w) →
-      ∀ A : Ω → Field n, HasLaw ρ A (rates (q/2) p) →
-      let ρ₁ := extend ρ (rates (K:=Fin n) (V:=Host n) (1/2) b)
-      let ρ₂ := extend ρ₁ (rates (K:=Fin n) (V:=Host n) k l)
-      let W (w : (Ω × Field n) × Field n) := masked true (flip (A w.1.1)) w.2
-      prob ρ₂ (fun w => ¬∃ X, Copy hn T label (A w.1.1) X ∧ Replete hn X (verts (W w)) ((l*ν/4)*n)) < ε := by
-  have err : 0 < ε/3 := by positivity
-  filter_upwards [prepared_whp q p b ν (ε/3) q0 q1 p0 p1 b0 b1 ν0 err room,
-    fraction l (ν/2) (ε/3) l0 l1 (by positivity) err] with n prep retain
-  intro hn I _ _ T forest label small design enough Ω _ ρ nn A law ρ₁ ρ₂ W
-  classical
-  let Prep (w : Ω × Field n) := Prepared hn (A w.1) (masked false (A w.1) w.2) (masked true (A w.1) w.2) q p b ν
-  have fail : prob ρ₁ (fun w => ¬Prep w) < ε/3 := prep hn ρ nn (norm ρ A _ law) A law
-  have select (w : Ω × Field n) : ∃ X, Prep w → Copy hn T label (A w.1) X ∧
-      Replete hn X (univ \ verts (A w.1)) (ν*n/2) := by
-    by_cases h : Prep w
-    · obtain ⟨X,x⟩ := KotzigSmallCore.embed hn T forest label _ _ q p b ν h small design enough
-      exact ⟨X,fun _ => x⟩
-    · exact ⟨∅,by simp [h]⟩
-  choose X ok using select
-  let Lost (w : (Ω × Field n) × Field n) := Prep w.1 ∧ ¬Replete hn (X w.1) (verts (W w)) ((l*ν/4)*n)
-  have nn₁ (w : Ω × Field n) : 0 ≤ ρ₁ w := mul_nonneg (nn _) (weight_nonneg _
-    (fun i => by cases i <;> first | exact b0.le | norm_num [rates])
-    (fun i => by cases i <;> first | exact b1.le | norm_num [rates]) _)
-  have nn₂ (w : (Ω × Field n) × Field n) : 0 ≤ ρ₂ w := mul_nonneg (nn₁ _) (weight_nonneg _
-    (fun i => by cases i <;> first | exact k0 | exact l0.le) (fun i => by cases i <;> first | exact k1 | exact l1) _)
-  have remain (w : Ω × Field n) (m : Field n) : verts (W (w,m)) =
-      (univ \ verts (A w.1)) ∩ bitSet (fun i => m (.inr i)) := by
-    ext i; simp [W,verts,bitSet,KotzigReservoirEnlargement.flip,masked]
-  have cost : prob ρ₂ Lost ≤ ε/3 := by
-    apply KotzigSmallTreeOccupancy.average ρ₁ nn₁ (norm ρ₁ _ _ (lift_law ρ (rates (K:=Fin n) (V:=Host n) (1/2) b) A _ law))
-      (rates k l) (fun w m => Lost (w,m)) (ε/3)
-    intro w
-    by_cases h : Prep w
-    · let Z := univ \ verts (A w.1)
-      let E (m : Host n → Bool) := ¬Replete hn (X w) (Z ∩ bitSet m) ((l*ν/4)*n)
-      have eq (m : Field n) : Lost (w,m) ↔ E (fun i => m (.inr i)) := by
-        dsimp only [Lost,E,Z]; rw [remain]; simp only [h,true_and]
-      simp_rw [eq]
-      apply (KotzigSmallTreeOccupancy.vertex_law (K:=Fin n) k l E).le.trans
-      have rich := (ok w h).2
-      have r := retain hn (X w) Z (by simpa only [show ν/2*(n:ℝ) = ν*n/2 by ring] using rich)
-      simpa only [show l*(ν/2)/2 = l*ν/4 by ring] using r.le
-    · simpa [Lost,mass,h] using err.le
-  apply lt_of_le_of_lt (union ρ₂ nn₂ _ (fun w => ¬Prep w.1) Lost ?_) _
-  · intro w bad
-    by_cases h : Prep w.1
-    · right; refine ⟨h,fun keep => bad ⟨X w.1,(ok _ h).1,keep⟩⟩
-    · exact .inl h
-  · have m := marginal ρ₁ (rates (K:=Fin n) (V:=Host n) k l) (fun w => ¬Prep w)
-    change prob ρ₂ (fun w => ¬Prep w.1) = _ at m
-    linarith
-
 end KotzigSmallTreeStart
 end
 
-
--- Source module: KotzigSmallTreeLaw
 section
-/- # Small forests with a replete designated set, cyclic MPS Lemma 6.6
-A joint finite law realizes both independent parent fields and independent
-leftover fields. With high probability a rainbow embedding in their
-difference has linearly many edges of every colour from its designated
-vertices to the unused vertex pool. -/
+
 namespace KotzigSmallTreeLaw
 open Finset Filter KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigThinning KotzigCyclicPrescribed
   KotzigExactRequest KotzigSmallCore KotzigConditionalRepletion KotzigReservoirEnlargement
@@ -18642,125 +15472,11 @@ structure Success {n : ℕ} (hn : 0 < n) {I : Type*} [Fintype I] [DecidableEq I]
     (T : SimpleGraph I) (label : I → Bool) (U W : Field n) (s : ℝ) : Prop where
   exists_copy : ∃ X, Copy hn T label (minus U W) X ∧ Replete hn X (verts W) s
 
-/- Fixed-density form on the independent initial vertex and colour pools
-used by Theorem 2.5. The law is constructed for the given forest. Both
-inclusion rates are exact, and containment holds even on failure outcomes. -/
-theorem lemma_6_6 (q ν ε : ℝ) (q0 : 0 < q) (q1 : q ≤ 1) (ν0 : 0 < ν) (νq : ν ≤ q^2/65536) (ε0 : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ {I : Type*} [Fintype I] [DecidableEq I]
-      (T : SimpleGraph I), T.IsAcyclic → ∀ label : I → Bool,
-      (Fintype.card I:ℝ) ≤ (q^2/65536)*n →
-      ν*n/2 ≤ ((designated label).card:ℝ) → ((designated label).card:ℝ) ≤ ν*n →
-      ∃ (ρ : Space n → ℝ) (U W : Space n → Field n), (∀ w, 0 ≤ ρ w) ∧ (∑ w, ρ w) = 1 ∧
-        HasLaw ρ U (rates q q) ∧ HasLaw ρ W (rates (q/2) (q/2)) ∧
-        (∀ w, bitSet (W w) ⊆ bitSet (U w)) ∧
-        prob ρ (fun w => ¬Success hn T label (U w) (W w) ((q*ν/8)*n)) < ε := by
-  let p := q/512
-  let b := 16*ν/(p*q)
-  let k := (q/2)/(1-q/2)
-  let l := (q/2)/(1-p)
-  let h := (q/2-p)/(1-(p+q/2))
-  have p0 : 0 < p := by dsimp [p]; positivity
-  have p1 : p < 1 := by dsimp [p]; linarith
-  have b0 : 0 < b := by dsimp [b]; positivity
-  have b8 : b ≤ 1/8 := by apply (div_le_iff₀ (mul_pos p0 q0)).mpr; dsimp [p]; nlinarith
-  have b1 : b < 1 := by linarith
-  have bp : b*(p*q) = 16*ν := by dsimp [b]; field_simp
-  have kden : 0 < 1-q/2 := by linarith
-  have lden : 0 < 1-p := by linarith
-  have hden : 0 < 1-(p+q/2) := by dsimp [p]; linarith
-  have k0 : 0 ≤ k := div_nonneg (by positivity) kden.le
-  have k1 : k ≤ 1 := (div_le_one kden).mpr (by linarith)
-  have l0 : 0 < l := div_pos (by positivity) lden
-  have l1 : l ≤ 1 := (div_le_one lden).mpr (by dsimp [p]; linarith)
-  have h0 : 0 ≤ h := div_nonneg (by dsimp [p]; linarith) hden.le
-  have h1 : h ≤ 1 := (div_le_one hden).mpr (by linarith)
-  have kk : (1-q/2)*k = q/2 := by rw [mul_comm]; exact (eq_div_iff kden.ne').mp rfl
-  have ll : (1-p)*l = q/2 := by dsimp [l]; field_simp [lden.ne']
-  have hh : (1-(p+q/2))*h = q/2-p := by rw [mul_comm]; exact (eq_div_iff hden.ne').mp rfl
-  have lq : q/2 ≤ l := by nlinarith [mul_nonneg p0.le l0.le]
-  have room : 6*b*p^2 ≤ ν/4 := by
-    have eq : 512*(b*p^2)=16*ν := by rw [← bp]; dsimp [p]; ring
-    linarith
-  filter_upwards [KotzigSmallTreeStart.start q p b ν k l ε q0 q1 p0 p1.le b0 b1 ν0 k0 k1 l0 l1 ε0 room] with n start
-  intro hn I _ _ T forest label small lo hi
-  classical
-  let A := Field n
-  let r₀ : Fin n ⊕ Host n → ℝ := rates (q/2) p
-  let r₁ : Fin n ⊕ Host n → ℝ := rates (1/2) b
-  let r₂ : Fin n ⊕ Host n → ℝ := rates k l
-  let r₃ : Fin n ⊕ Host n → ℝ := rates 0 h
-  let ρ₀ := weight r₀
-  let ρ₁ := extend ρ₀ r₁
-  let ρ₂ := extend ρ₁ r₂
-  let ρ₃ := extend ρ₂ r₃
-  let W (w : (A × A) × A) := masked true (KotzigReservoirEnlargement.flip w.1.1) w.2
-  let U₂ (w : (A × A) × A) := addField w.1.1 w.2
-  let U (w : Space n) := addField (U₂ w.1) w.2
-  have nn₀ (w) : 0 ≤ ρ₀ w := weight_nonneg r₀ (fun i => by cases i <;> first | exact p0.le | dsimp [r₀,rates]; positivity)
-    (fun i => by cases i <;> first | exact p1.le | dsimp [r₀,rates]; linarith) w
-  have nn₁ (w : A × A) : 0 ≤ ρ₁ w := mul_nonneg (nn₀ _) (weight_nonneg r₁
-    (fun i => by cases i <;> first | exact b0.le | norm_num [r₁,rates])
-    (fun i => by cases i <;> first | exact b1.le | norm_num [r₁,rates]) _)
-  have nn₂ (w : (A × A) × A) : 0 ≤ ρ₂ w := mul_nonneg (nn₁ _) (weight_nonneg r₂
-    (fun i => by cases i <;> first | exact k0 | exact l0.le) (fun i => by cases i <;> first | exact k1 | exact l1) _)
-  have nn₃ (w : Space n) : 0 ≤ ρ₃ w := mul_nonneg (nn₂ _) (weight_nonneg r₃
-    (fun i => by cases i <;> first | exact h0 | exact le_rfl) (fun i => by cases i <;> first | exact h1 | exact zero_le_one) _)
-  have law₀ : HasLaw ρ₀ id r₀ := fun _ => rfl
-  have law₁ := lift_law ρ₀ r₁ id r₀ law₀
-  have eqW : (fun i => (1-r₀ i)*r₂ i) = rates (q/2) (q/2) := by
-    funext i; cases i <;> first | exact kk | exact ll
-  have eqU : (fun i => r₀ i+(1-r₀ i)*r₂ i) = rates q (p+q/2) := by
-    funext i; cases i <;> dsimp [rates,r₀,r₂] <;> first | linarith only [kk] | rw [ll]
-  obtain ⟨wl,ul⟩ := supplement ρ₁ _ r₀ r₂ law₁
-  rw [eqW] at wl
-  rw [eqU] at ul
-  change HasLaw ρ₂ W _ at wl
-  change HasLaw ρ₂ U₂ _ at ul
-  have lawU := (supplement ρ₂ U₂ (rates q (p+q/2)) r₃ ul).2
-  have eqU' : (fun i => rates q (p+q/2) i+(1-rates q (p+q/2) i)*r₃ i) = rates q q := by
-    funext i; cases i with
-    | inl _ => simp [rates,r₃]
-    | inr _ => change (p+q/2)+(1-(p+q/2))*h = q; linarith
-  rw [eqU'] at lawU
-  change HasLaw ρ₃ U _ at lawU
-  refine ⟨ρ₃,U,fun w => W w.1,nn₃,norm _ _ _ lawU,lawU,lift_law ρ₂ r₃ W _ wl,?_,?_⟩
-  · intro w i wi
-    have hm := (Bool.and_eq_true_iff.mp (mem_filter.mp wi).2).2
-    apply mem_filter.mpr
-    simp [U,U₂,addField,show w.1.2 i = true by simpa using hm]
-  · have ordinary : 3*((univ.filter (fun i => label i=false)).card:ℝ) ≤ (q/4)*(p*(1-b))*n := by
-      have cnt : ((univ.filter (fun i => label i=false)).card:ℝ) ≤ Fintype.card I := by
-        exact_mod_cast (card_le_univ _)
-      have rate : 3*(q^2/65536) ≤ (q/4)*(p*(1-b)) := by
-        dsimp [p]; nlinarith [mul_nonneg (sq_nonneg q) (sub_nonneg.mpr b8)]
-      linarith [mul_le_mul_of_nonneg_right rate (Nat.cast_nonneg (α:=ℝ) n)]
-    have special : 3*((designated label).card:ℝ) ≤ (q/4)*(p*b)*n := by
-      have rr : (q/4)*(p*b) = 4*ν := by linarith only [show (q/4)*(p*b) = (b*(p*q))/4 by ring,bp]
-      rw [rr]; linarith [mul_nonneg ν0.le (Nat.cast_nonneg (α:=ℝ) n)]
-    let Fail (w : (A × A) × A) := ¬∃ X, Copy hn T label w.1.1 X ∧ Replete hn X (verts (W w)) ((l*ν/4)*n)
-    have bound : prob ρ₂ Fail < ε := start hn T forest label ordinary special lo ρ₀ nn₀ id law₀
-    have top : prob ρ₃ (fun w => Fail w.1) < ε := (marginal ρ₂ r₃ Fail).trans_lt bound
-    apply lt_of_le_of_lt (prob_mono ρ₃ nn₃ ?_) top
-    intro w failure yes
-    apply failure
-    obtain ⟨X,⟨f,im,ys,rainbow,cs⟩,rep⟩ := yes
-    have sub (i : Fin n ⊕ Host n) (active : w.1.1.1 i = true) : minus (U w) (W w.1) i = true := by
-      simp [minus,U,U₂,W,addField,masked,KotzigReservoirEnlargement.flip,active]
-    refine ⟨X,⟨f,im,fun i => mem_filter.mpr ⟨mem_univ _,sub _ (mem_filter.mp (ys i)).2⟩,rainbow,
-      fun i j e => mem_filter.mpr ⟨mem_univ _,sub _ (mem_filter.mp (cs i j e)).2⟩⟩,?_⟩
-    intro d
-    apply le_trans _ (rep d)
-    nlinarith [mul_nonneg (mul_nonneg (sub_nonneg.mpr lq) ν0.le) (Nat.cast_nonneg (α:=ℝ) n)]
-
 end KotzigSmallTreeLaw
 end
 
-
--- Source module: KotzigFiniteCoupling
 section
-/- # Extending an existing random object along a common marginal
-Finite gluing of probability spaces. Zero-probability atoms may occur in
-either space. All live outcomes agree on the common observation. -/
+
 namespace KotzigFiniteCoupling
 open Finset KotzigFinishingLaw
 variable {Ω Λ A : Type*} [Fintype Ω] [Fintype Λ] [DecidableEq A]
@@ -18774,8 +15490,6 @@ private theorem point (ρ : Ω → ℝ) (nn : ∀ w, 0 ≤ ρ w) (X : Ω → A) 
   · simp
   · split <;> simp [nn]
 
-/- The two projections preserve their entire marginal laws, so this
-extension can retain all the other variables on the caller's original space. -/
 theorem glue (ρ : Ω → ℝ) (σ : Λ → ℝ) (nn : ∀ w, 0 ≤ ρ w) (pos : ∀ z, 0 ≤ σ z)
     (X : Ω → A) (Y : Λ → A)
     (identical : ∀ a, prob ρ (fun w => X w=a) = prob σ (fun z => Y z=a)) :
@@ -18830,13 +15544,8 @@ theorem glue (ρ : Ω → ℝ) (σ : Λ → ℝ) (nn : ∀ w, 0 ≤ ρ w) (pos :
 end KotzigFiniteCoupling
 end
 
-
--- Source module: KotzigPrescribedSmallTree
 section
-/- # Starting the forest inside already prescribed independent pools
-The extension keeps the full distribution of the original sample, including
-any other information carried on that space. This is the setting in which
-MPS Theorem 2.5 invokes Lemma 6.6. -/
+
 namespace KotzigPrescribedSmallTree
 open Finset Filter KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigCyclicPrescribed
   KotzigExactRequest KotzigSmallCore KotzigSmallTreeLaw
@@ -18850,50 +15559,11 @@ theorem support_congr {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ) (E F : Ω → 
   · simp [z]
   · simp_rw [eq w z]
 
-/- The independent q-random parent vertex and colour fields can be supplied
-on any finite probability space. The new q/2 leftovers have joint product
-law and are always contained in those same input fields. -/
-theorem prescribed (q ν ε : ℝ) (q0 : 0 < q) (q1 : q ≤ 1) (ν0 : 0 < ν) (νq : ν ≤ q^2/65536) (ε0 : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ {I : Type*} [Fintype I] [DecidableEq I]
-      (T : SimpleGraph I), T.IsAcyclic → ∀ label : I → Bool,
-      (Fintype.card I:ℝ) ≤ (q^2/65536)*n →
-      ν*n/2 ≤ ((designated label).card:ℝ) → ((designated label).card:ℝ) ≤ ν*n →
-      ∀ {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ), (∀ w, 0 ≤ ρ w) → ∀ U : Ω → Field n,
-      HasLaw ρ U (rates q q) →
-      ∃ (θ : Ω × Space n → ℝ) (Z : Ω × Space n → Field n),
-        (∀ w, 0 ≤ θ w) ∧ (∀ E, prob θ (fun w => E w.1) = prob ρ E) ∧
-        HasLaw θ Z (rates (q/2) (q/2)) ∧ (∀ w, bitSet (Z w) ⊆ bitSet (U w.1)) ∧
-        prob θ (fun w => ¬Success hn T label (U w.1) (Z w) ((q*ν/8)*n)) < ε := by
-  filter_upwards [lemma_6_6 q ν ε q0 q1 ν0 νq ε0] with n gen
-  intro hn I _ _ T forest label small lo hi Ω _ ρ nn U law
-  obtain ⟨σ,P,W,pos,_,pl,wl,sub,ok⟩ := gen hn T forest label small lo hi
-  classical
-  obtain ⟨θ,θ0,left,right,off⟩ := KotzigFiniteCoupling.glue ρ σ nn pos U P
-    (fun a => (law (fun z => z=a)).trans (pl (fun z => z=a)).symm)
-  let Z (w : Ω × Space n) : Field n := if U w.1=P w.2 then W w.2 else fun _ => false
-  have agree (w : Ω × Space n) (live : θ w ≠ 0) : U w.1=P w.2 := by
-    by_contra ne; exact live (off w ne)
-  refine ⟨θ,Z,θ0,left,?_,?_,?_⟩
-  · intro E
-    exact (support_congr θ _ (fun w => E (W w.2)) (fun w live => by simp [Z,agree w live])).trans
-      ((right _).trans (wl E))
-  · intro w
-    by_cases e : U w.1=P w.2
-    · simpa [Z,e] using sub w.2
-    · simp [Z,e,bitSet]
-  · apply lt_of_eq_of_lt _ ok
-    apply Eq.trans _ (right (fun z => ¬Success hn T label (P z) (W z) ((q*ν/8)*n)))
-    apply support_congr
-    intro w live
-    simp only [Z,agree w live,if_true]
-
 end KotzigPrescribedSmallTree
 end
 
-
--- Source module: KotzigSmallTreeReservoirsFinite
 section
-/- # Finite degree and occupancy estimates for the small-tree start -/
+
 namespace KotzigSmallTreeReservoirsFinite
 open Finset KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigThinning KotzigCyclicPrescribed
   KotzigRandomSwitcher KotzigExactRequest KotzigSmallTreeOccupancy KotzigSmallTreeReservoirs
@@ -18979,10 +15649,8 @@ theorem prepared (q p b ν : ℝ) (q0 : 0 < q) (q1 : q ≤ 1) (p0 : 0 < p) (p1 :
 end KotzigSmallTreeReservoirsFinite
 end
 
-
--- Source module: KotzigRepletionFinite
 section
-/- # A quantitative repletion estimate for one fresh mask -/
+
 namespace KotzigRepletionFinite
 open Finset KotzigReservoir KotzigCyclicPrescribed KotzigFinishingLaw KotzigConditionalRepletion
 
@@ -19009,10 +15677,8 @@ theorem fraction (p ξ : ℝ) (p0 : 0 < p) (p1 : p ≤ 1) (ξ0 : 0 < ξ) (ξ1 : 
 end KotzigRepletionFinite
 end
 
-
--- Source module: KotzigSmallTreeStartFinite
 section
-/- # A finite small-forest start with repletion -/
+
 namespace KotzigSmallTreeStartFinite
 open Finset KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigThinning KotzigCyclicPrescribed
   KotzigExactRequest KotzigConditionalRepletion KotzigSmallTreeReservoirs KotzigSmallCore KotzigReservoirEnlargement
@@ -19080,11 +15746,8 @@ theorem start (q p b ν k l : ℝ) (q0 : 0 < q) (q1 : q ≤ 1) (p0 : 0 < p) (p1 
 end KotzigSmallTreeStartFinite
 end
 
-
--- Source module: KotzigSmallTreeLawFinite
 section
-/- # A finite small-forest embedding law with exact pool marginals
-The failure bound is explicit in the reservoir and designated-set densities. -/
+
 namespace KotzigSmallTreeLawFinite
 open Finset KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigThinning KotzigCyclicPrescribed
   KotzigExactRequest KotzigSmallCore KotzigConditionalRepletion KotzigReservoirEnlargement KotzigSmallTreeLaw
@@ -19240,10 +15903,8 @@ theorem start (q ν : ℝ) (q0 : 0 < q) (q1 : q ≤ 1) (ν0 : 0 < ν) (νq : ν 
 end KotzigSmallTreeLawFinite
 end
 
-
--- Source module: KotzigPrescribedSmallTreeFinite
 section
-/- # A finite small-tree law on prescribed pools, with selected embeddings -/
+
 namespace KotzigPrescribedSmallTreeFinite
 open Finset KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigCyclicPrescribed
   KotzigExactRequest KotzigSmallCore KotzigSmallTreeLaw KotzigPrescribedSmallTree KotzigStarCore
@@ -19286,8 +15947,6 @@ def Good {n : ℕ} (hn : 0 < n) {I : Type*} [Fintype I] [DecidableEq I]
   Core hn f T.Adj (verts (minus U W)) (rainbowPool (minus U W)) ∧
     KotzigConditionalRepletion.Replete hn ((designated label).image f) (verts W) s
 
-/- Select an embedding on every outcome. A fallback is used only where
-the asserted successful copy does not exist, with no extra probability loss. -/
 theorem select {n : ℕ} (hn : 0 < n) {I : Type*} [Fintype I] [DecidableEq I]
     (T : SimpleGraph I) (label : I → Bool) (fallback : I ↪ Host n)
     {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ) (nn : ∀ w, 0 ≤ ρ w)
@@ -19307,8 +15966,6 @@ theorem select {n : ℕ} (hn : 0 < n) {I : Type*} [Fintype I] [DecidableEq I]
   intro w no yes
   exact no (valid w yes)
 
-/- A usable random embedding together with its protected independent
-leftovers, on an extension of the caller's original probability space. -/
 theorem selected (q ν : ℝ) (q0 : 0 < q) (q1 : q ≤ 1) (ν0 : 0 < ν) (νq : ν ≤ q^2/65536)
     {n : ℕ} (hn : 0 < n) {I : Type*} [Fintype I] [DecidableEq I]
     (T : SimpleGraph I) (forest : T.IsAcyclic) (label : I → Bool)
@@ -19335,10 +15992,8 @@ theorem selected (q ν : ℝ) (q0 : 0 < q) (q1 : q ≤ 1) (ν0 : 0 < ν) (νq : 
 end KotzigPrescribedSmallTreeFinite
 end
 
-
--- Source module: KotzigAnchoredStarsFinite
 section
-/- # A selected star extension preserving repletion and reserved pools -/
+
 namespace KotzigAnchoredStarsFinite
 open Finset SimpleGraph KotzigReservoir KotzigCoupling KotzigFinishingLaw
 open KotzigCyclicPrescribed KotzigStarCore KotzigConditionalRepletion KotzigRandomSwitcher
@@ -19435,10 +16090,8 @@ theorem extension {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A)
 end KotzigAnchoredStarsFinite
 end
 
-
--- Source module: KotzigMatchingSchedule
 section
-/- # Actual induced stages and exact capacities of a leaf-matching chain -/
+
 namespace KotzigMatchingSchedule
 open Finset SimpleGraph KotzigLeafPeeling
 variable {A : Type*} [DecidableEq A] (G : SimpleGraph A)
@@ -19497,12 +16150,8 @@ theorem schedule {K R S : Finset A} {l : ℕ} (chain : Restores G K l R S) :
 end KotzigMatchingSchedule
 end
 
-
--- Source module: KotzigInducedLayers
 section
-/- # Embedding a whole chain of induced leaf matchings
-Every step keeps the old embedding fixed and uses only its own disjoint
-vertex and colour reservoirs. The stages need not be connected. -/
+
 namespace KotzigInducedLayers
 open Finset SimpleGraph KotzigLeafPeeling KotzigCoreLeaves KotzigPerfectMatching
 open KotzigCyclicPrescribed KotzigRandomSwitcher
@@ -19590,13 +16239,8 @@ theorem grow {A : Type*} [DecidableEq A] (G : SimpleGraph A) (T : ℕ → Finset
 end KotzigInducedLayers
 end
 
-
--- Source module: KotzigCategoricalReservoir
 section
-/- # Disjoint product-marginal subreservoirs of prescribed densities
-A categorical experiment on each ground element builds all pieces together.
-Coupling its union to the input field transports the result to an arbitrary
-original probability space. Zero input and output rates are included. -/
+
 namespace KotzigCategoricalReservoir
 open Finset KotzigReservoir KotzigCoupling KotzigFinishingLaw
 variable {A B J Ω : Type*} [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B]
@@ -19632,8 +16276,6 @@ theorem unary (r : A → B → ℝ) (fn : A → B → Bool) (p : A → ℝ)
   · intro x _ ne; simp [Ne.symm ne]
   · simp
 
-/- A parent flag and a piece label on each ground element. The nested none
-label accounts for parent points not needed by any of the prescribed pieces. -/
 abbrev Labels (A J : Type*) := A → Option (Option J)
 
 private def category (Q : A → ℝ) (r : J → A → ℝ) (a : A) : Option (Option J) → ℝ
@@ -19641,8 +16283,6 @@ private def category (Q : A → ℝ) (r : J → A → ℝ) (a : A) : Option (Opt
   | some none => Q a-∑ j, r j a
   | some (some j) => r j a
 
-/- Every original event is preserved under projection. The selected pieces
-are disjoint at each outcome and each is contained in the original field. -/
 theorem split (ρ : Ω → ℝ) (nn : ∀ w, 0 ≤ ρ w) (X : Ω → A → Bool) (Q : A → ℝ)
     (r : J → A → ℝ) (q1 : ∀ i, Q i ≤ 1) (r0 : ∀ j i, 0 ≤ r j i) (budget : ∀ i, ∑ j, r j i ≤ Q i)
     (law : HasLaw ρ X Q) :
@@ -19698,125 +16338,21 @@ theorem split (ρ : Ω → ℝ) (nn : ∀ w, 0 ≤ ρ w) (X : Ω → A → Bool)
 end KotzigCategoricalReservoir
 end
 
-
--- Source module: KotzigUniformPerfect
 section
-/- # A perfect matching uniformly over the main density
-Discretizing only the main rate permits p=p(n), including 0 and 1. The
-independent reserve has a fixed positive density γ. -/
+
 namespace KotzigUniformPerfect
 open Finset Filter KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigCyclicPrescribed
   KotzigPerfectMatching KotzigExactRequest KotzigRandomSwitcher
 
-private theorem grid (δ : ℝ) (δ0 : 0 < δ) : ∃ N : ℕ, 0 < N ∧
-    ∀ p : ℝ, 0 ≤ p → p ≤ 1 → ∃ i : Fin N, (i.val:ℝ)/N ≤ p ∧ p ≤ (i.val:ℝ)/N+δ := by
-  obtain ⟨N,large⟩ := exists_nat_gt (1/δ)
-  have Npos : (0:ℝ) < N := (by positivity : (0:ℝ) < 1/δ).trans large
-  have N0 : 0 < N := by exact_mod_cast Npos
-  have gap : 1 < δ*N := (div_lt_iff₀' δ0).mp large
-  refine ⟨N,N0,fun p p0 p1 => ?_⟩
-  let k := ⌊p*N⌋₊
-  let i : Fin N := ⟨min k (N-1),by omega⟩
-  have kU : (k:ℝ) ≤ p*N := Nat.floor_le (by positivity)
-  have kL : p*N < (k:ℝ)+1 := Nat.lt_floor_add_one _
-  have kN : k ≤ N := by exact_mod_cast (kU.trans (by linarith [mul_le_mul_of_nonneg_right p1 Npos.le] : p*(N:ℝ) ≤ N))
-  have il : i.val ≤ k := min_le_left ..
-  have step : p*N ≤ (i.val:ℝ)+1 := by
-    by_cases small : k<N
-    · have eq : i.val=k := min_eq_left (by omega)
-      rw [eq]; exact kL.le
-    · have eq : i.val+1 = N := by dsimp [i]; omega
-      have eq' : (i.val:ℝ)+1 = N := by exact_mod_cast eq
-      linarith [mul_le_mul_of_nonneg_right p1 Npos.le]
-  refine ⟨i,(div_le_iff₀ Npos).mpr ((Nat.cast_le.mpr il).trans kU),?_⟩
-  by_contra! h
-  have diff := mul_lt_mul_of_pos_right h Npos
-  rw [add_mul,div_mul_cancel₀ _ Npos.ne'] at diff
-  linarith
-
-private theorem either_bound {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ) (nn : ∀ w, 0 ≤ ρ w)
-    (E A B : Ω → Prop) (imp : ∀ w, E w → A w ∨ B w) : prob ρ E ≤ prob ρ A+prob ρ B := by
-  classical
-  unfold prob; rw [← sum_add_distrib]; apply sum_le_sum; intro w _
-  have point := imp w
-  by_cases e : E w <;> by_cases a : A w <;> by_cases b : B w <;> simp_all
-
-/- For every fixed γ>0 the o(1/n) bound is simultaneous in the choice of
-p in [0,1]. Every source set of at most pn vertices can be saturated after
-seeing the pools. Only the small vertex/colour pair must be independent. -/
-theorem lemma_3_20 (γ ε : ℝ) (γ0 : 0 < γ) (γ1 : γ ≤ 1) (ε0 : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ p : ℝ, 0 ≤ p → p ≤ 1 →
-      ∀ {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ), (∀ w, 0 ≤ ρ w) →
-      ∀ (V : Ω → Host n → Bool) (D : Ω → Fin n → Bool) (W : Ω → Field n),
-      HasLaw ρ V (fun _ => p/2) → HasLaw ρ D (fun _ => p) → HasLaw ρ W (rates γ γ) →
-      (∀ w, Disjoint (bitSet (V w)) (verts (W w))) → (∀ w, Disjoint (bitSet (D w)) (rainbowPool (W w))) →
-      (n:ℝ)*prob ρ (fun w => ¬Perfect hn (bitSet (V w) ∪ verts (W w)) (bitSet (D w) ∪ rainbowPool (W w)) ⌊p*n⌋₊) < ε := by
-  let δ := γ^2/16
-  have δ0 : 0 < δ := by dsimp [δ]; positivity
-  have err : 0 < ε/3 := by positivity
-  obtain ⟨N,N0,net⟩ := grid δ δ0
-  have Np : (0:ℝ) < N := by exact_mod_cast N0
-  let s (i : Fin N) := (i.val:ℝ)/N
-  have rate (i : Fin N) := lower_density (s i) δ (ε/3) (by dsimp [s]; positivity)
-    ((div_lt_one Np).mpr (by exact_mod_cast i.isLt)) δ0 err
-  obtain ⟨K,hK⟩ := exists_nat_gt (1/δ)
-  filter_upwards [eventually_all.mpr rate,(KotzigDegrees.degrees_rate γ0 γ0).eventually_lt_const err,
-    eventually_ge_atTop K] with n all degree big
-  intro hn p p0 p1 Ω _ ρ nn V D W vl dl wl dv dc
-  obtain ⟨i,sp,ps⟩ := net p p0 p1
-  change s i ≤ p at sp
-  change p ≤ s i+δ at ps
-  have near := all i hn p sp ρ nn V D vl dl
-  let q := ⌊s i*n⌋₊
-  let b := ⌊δ*n⌋₊
-  let k := ⌊p*n⌋₊
-  let a := k-q
-  have nr := Nat.cast_nonneg (α:=ℝ) n
-  have qk : q ≤ k := Nat.floor_mono (mul_le_mul_of_nonneg_right sp nr)
-  have aq : q+a=k := by dsimp [a]; omega
-  have qL : s i*n < (q:ℝ)+1 := Nat.lt_floor_add_one _
-  have kU : (k:ℝ) ≤ p*n := Nat.floor_le (by positivity)
-  have bU : (b:ℝ) ≤ δ*n := Nat.floor_le (by positivity)
-  have aeq : (q:ℝ)+a = k := by exact_mod_cast aq
-  have dg : 3*((a:ℝ)+b) ≤ γ*γ*n := by
-    have grow := (div_lt_iff₀' δ0).mp (hK.trans_le (Nat.cast_le.mpr big))
-    have cap := mul_le_mul_of_nonneg_right ps nr
-    dsimp [δ] at *; nlinarith
-  let bad (w : Field n) := ∃ u, ((KotzigDegrees.available (nd n hn) w u).card:ℝ) < γ*γ*n
-  have df : prob ρ (fun w => bad (W w)) ≤ (2*(n:ℝ)+1)*(2*Real.exp (-(γ*γ*n)/8)) := by
-    rw [wl bad]
-    simpa [bad] using KotzigDegrees.degrees_failure (nd n hn) (nd_two hn) γ γ γ0.le γ0.le γ1 γ1
-  have join := either_bound ρ nn _ (fun w => ¬middle hn (bitSet (V w)) (bitSet (D w)) q b)
-    (fun w => bad (W w)) (fun w (fail : ¬Perfect hn (bitSet (V w) ∪ verts (W w))
-      (bitSet (D w) ∪ rainbowPool (W w)) k) => by
-      by_contra! no
-      apply fail
-      rw [← aq]
-      apply finish hn _ _ _ _ q a b (dv w) (dc w) no.1
-      intro u
-      have val : γ*γ*n ≤ ((KotzigDegrees.available (nd n hn) (W w) u).card:ℝ) :=
-        le_of_not_gt (fun h => no.2 ⟨u,h⟩)
-      have eq : (verts (W w)).filter (fun v => v ≠ u ∧ nd n hn u v ∈ rainbowPool (W w)) =
-          KotzigDegrees.available (nd n hn) (W w) u := by ext z; simp [verts,bitSet,rainbowPool,KotzigDegrees.available]; tauto
-      rw [eq]; exact_mod_cast dg.trans val)
-  have add := mul_le_mul_of_nonneg_left join nr
-  have small := mul_le_mul_of_nonneg_left df nr
-  change n*prob ρ (fun w => ¬middle hn (bitSet (V w)) (bitSet (D w)) q b) < ε/3 at near
-  change n*prob ρ (fun w => ¬Perfect hn (bitSet (V w) ∪ verts (W w)) (bitSet (D w) ∪ rainbowPool (W w)) k) < ε
-  linarith
-
 end KotzigUniformPerfect
 end
 
-
--- Source module: KotzigMatchingLayers
 section
-/- # Simultaneous disjoint matching reservoirs for MPS 6.5 -/
+
 namespace KotzigMatchingLayers
 open Finset Filter KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigCyclicPrescribed
   KotzigExactRequest KotzigPerfectMatching KotzigCategoricalReservoir KotzigThinning
 
-/- All layers are available at once, including for adaptively chosen anchor sets. -/
 def Ready {n l : ℕ} (hn : 0 < n) (V : Finset (Host n)) (D : Finset (Fin n)) (cap : Fin l → ℕ) :=
   ∃ (T : Fin l → Finset (Host n)) (G : Fin l → Finset (Fin n)),
     (∀ i, T i ⊆ V) ∧ (∀ i, G i ⊆ D) ∧ Pairwise (fun i j => Disjoint (T i) (T j)) ∧
@@ -19847,81 +16383,16 @@ theorem in_v {n : ℕ} (w : Field n) (x : Host n) : Sum.inr x ∈ bitSet w ↔ x
 theorem in_c {n : ℕ} (w : Field n) (x : Fin n) : Sum.inl x ∈ bitSet w ↔ x ∈ rainbowPool w := by
   simp [rainbowPool,bitSet]
 
-/- Fixed layer count and reserve density. The layer sizes can vary with n
-and include zero. The bound is on the original caller's probability space. -/
-theorem simultaneous (l : ℕ) (l0 : 0 < l) (q ε : ℝ) (q0 : 0 < q) (q1 : q ≤ 1) (ε0 : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ (p : ℝ) (s : Fin l → ℝ), p ≤ 1 → (∀ i, 0 ≤ s i) → ∑ i, s i ≤ p →
-      ∀ {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ), (∀ w, 0 ≤ ρ w) →
-      ∀ (V : Ω → Host n → Bool) (D : Ω → Fin n → Bool) (W : Ω → Field n),
-      HasLaw ρ V (fun _ => p/2) → HasLaw ρ D (fun _ => p) → HasLaw ρ W (rates q q) →
-      (∀ w, Disjoint (bitSet (V w)) (verts (W w))) → (∀ w, Disjoint (bitSet (D w)) (rainbowPool (W w))) →
-      (n:ℝ)*prob ρ (fun w => ¬Ready hn (bitSet (V w) ∪ verts (W w)) (bitSet (D w) ∪ rainbowPool (W w))
-        (fun i => ⌊s i*n⌋₊)) < ε := by
-  classical
-  let γ := q/l
-  have lp : (0:ℝ) < l := by exact_mod_cast l0
-  have lo : (1:ℝ) ≤ l := by exact_mod_cast l0
-  have γ0 : 0 < γ := div_pos q0 lp
-  have γ1 : γ ≤ 1 := (div_le_one lp).mpr (q1.trans lo)
-  have err := div_pos ε0 lp
-  filter_upwards [KotzigUniformPerfect.lemma_3_20 γ (ε/l) γ0 γ1 err] with n perfect
-  intro hn p s p1 s0 budget Ω _ ρ nn V D W vl dl wl dv dc
-  obtain ⟨a,A,an,al,ap,asub,adis⟩ := split ρ nn V (fun _ => p/2) (fun j _ => s j/2)
-    (fun _ => by linarith) (fun j _ => div_nonneg (s0 j) (by norm_num)) (fun _ => by simp_rw [div_eq_mul_inv,← sum_mul]; exact mul_le_mul_of_nonneg_right budget (by norm_num)) vl
-  obtain ⟨b,B,bn,bl,bp,bsub,bdis⟩ := split a an (fun w => D w.1) (fun _ => p) (fun j _ => s j)
-    (fun _ => p1) (fun j _ => s0 j) (fun _ => budget) (fun E => (al _).trans (dl E))
-  obtain ⟨c,C,cn,cl,cp,csub,cdis⟩ := split b bn (fun w => W w.1.1) (rates q q)
-    (fun _ : Fin l => rates γ γ) (fun i => by cases i <;> exact q1)
-    (fun _ i => by cases i <;> exact γ0.le) (fun i => by cases i <;> simp [rates,γ,mul_div_cancel₀,lp.ne'])
-    (fun E => (bl _).trans ((al _).trans (wl E)))
-  let T j w := bitSet (A j w.1.1) ∪ verts (C j w)
-  let G j w := bitSet (B j w.1) ∪ rainbowPool (C j w)
-  let E j w := ¬Perfect hn (T j w) (G j w) ⌊s j*n⌋₊
-  have sv (j) (w) : verts (C j w) ⊆ verts (W w.1.1.1) := by
-    intro x h; exact (in_v _ _).mp (csub j w ((in_v _ _).mpr h))
-  have sc (j) (w) : rainbowPool (C j w) ⊆ rainbowPool (W w.1.1.1) := by
-    intro x h; exact (in_c _ _).mp (csub j w ((in_c _ _).mpr h))
-  have per (j) : (n:ℝ)*prob c (E j) < ε/l :=
-    perfect hn (s j) (s0 j) ((single_le_sum (fun i _ => s0 i) (mem_univ j)).trans (budget.trans p1)) c cn
-      (fun w => A j w.1.1) (fun w => B j w.1) (C j)
-      (fun e => (cl _).trans ((bl _).trans (ap j e))) (fun e => (cl _).trans (bp j e)) (cp j)
-      (fun w => (dv _).mono (asub j w.1.1) (sv j w)) (fun w => (dc _).mono (bsub j w.1) (sc j w))
-  have bound := any_bound c cn E
-  have total := sum_lt_sum_of_nonempty (s:=univ) (univ_nonempty_iff.mpr (Fin.pos_iff_nonempty.mp l0))
-    (fun j _ => per j)
-  rw [← mul_sum] at total
-  have total' : (n:ℝ)*(∑ j, prob c (E j)) < ε := by simpa [mul_div_cancel₀,lp.ne'] using total
-  apply lt_of_le_of_lt _ total'
-  apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg _)
-  apply le_trans _ bound
-  rw [← al,← bl,← cl]
-  apply prob_mono c cn
-  intro w fail
-  by_contra! all
-  apply fail
-  refine ⟨fun j => T j w,fun j => G j w,fun j => union_subset_union (asub j w.1.1) (sv j w),
-    fun j => union_subset_union (bsub j w.1) (sc j w),?_,?_,fun j => not_not.mp (all j)⟩
-  · apply collect _ _ (dv _) _ _ (fun j => asub j w.1.1) (fun j => sv j w) (adis w.1.1)
-    intro i j ne; apply disjoint_left.mpr; intro x h k
-    exact disjoint_left.mp (cdis w ne) ((in_v _ _).mpr h) ((in_v _ _).mpr k)
-  · apply collect _ _ (dc _) _ _ (fun j => bsub j w.1) (fun j => sc j w) (bdis w.1)
-    intro i j ne; apply disjoint_left.mpr; intro x h k
-    exact disjoint_left.mp (cdis w ne) ((in_c _ _).mpr h) ((in_c _ _).mpr k)
-
 end KotzigMatchingLayers
 end
 
-
--- Source module: KotzigPerfectMatchingFinite
 section
-/- # Finite thinning and completion estimates -/
+
 namespace KotzigPerfectMatchingFinite
 open Finset KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigCyclicPrescribed
   KotzigThinning KotzigDistributive KotzigExactRequest KotzigRandomSwitcher KotzigPerfectMatching
   KotzigNibblePolynomialMargin
 
-/- Thinning transfers the explicit middle-reservoir bound to any larger
-main density without changing the caller's probability space. -/
 theorem lower_density (s β η : ℝ) (s0 : 0 < s) (s1 : s < 1)
     (β0 : 0 < β) (β1 : β ≤ 1) (η0 : 0 < η) (η1 : η ≤ 1/8)
     (ηγ : η ≤ tolerance (s^2/5) (β/20)/20)
@@ -19962,8 +16433,6 @@ theorem lower_density (s β η : ℝ) (s0 : 0 < s) (s1 : s < 1)
   apply enlarge hn _ _ ok <;> intro i hi <;>
     exact mem_filter.mpr ⟨mem_univ _,(Bool.and_eq_true_iff.mp (mem_filter.mp hi).2).1⟩
 
-/- Completion loses only the failure probability of the main matching
-and the explicit degree-tail probability of the independent reserve. -/
 theorem finish_failure (p s β γ B : ℝ) (s0 : 0 ≤ s) (sp : s ≤ p) (β0 : 0 ≤ β)
     (γ0 : 0 ≤ γ) (γ1 : γ ≤ 1) {n : ℕ} (hn : 0 < n)
     (budget : 3*((p-s+β)*n+1) ≤ γ*γ*n)
@@ -20024,11 +16493,8 @@ theorem finish_failure (p s β γ B : ℝ) (s0 : 0 ≤ s) (sp : s ≤ p) (β0 : 
 end KotzigPerfectMatchingFinite
 end
 
-
--- Source module: KotzigUniformPerfectFinite
 section
-/- # A finite perfect-matching estimate uniform in the main density
-The reserve density and regularity scale may vary with host size. -/
+
 namespace KotzigUniformPerfectFinite
 open Finset KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigCyclicPrescribed
   KotzigPerfectMatching KotzigExactRequest KotzigRandomSwitcher KotzigNibblePolynomialMargin
@@ -20098,11 +16564,8 @@ theorem perfect (γ η : ℝ) (γ0 : 0 < γ) (γ1 : γ ≤ 1) (η0 : 0 < η) (η
 end KotzigUniformPerfectFinite
 end
 
-
--- Source module: KotzigMatchingLayersFinite
 section
-/- # A finite simultaneous matching-layer bound
-The layer count and reserve density can vary with n. -/
+
 namespace KotzigMatchingLayersFinite
 open Finset KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigCyclicPrescribed
   KotzigExactRequest KotzigPerfectMatching KotzigCategoricalReservoir KotzigThinning
@@ -20171,7 +16634,6 @@ theorem simultaneous (l : ℕ) (l0 : 0 < l) (q η : ℝ) (q0 : 0 < q) (q1 : q �
     intro i j ne; apply disjoint_left.mpr; intro x h k
     exact disjoint_left.mp (cdis w ne) ((in_c _ _).mpr h) ((in_c _ _).mpr k)
 
-/- An explicit polynomial scale leaves one host-size condition. -/
 theorem polynomial (l : ℕ) (l0 : 0 < l) (q : ℝ) (q0 : 0 < q) (q1 : q ≤ 1)
     {n : ℕ} (hn : 0 < n) (cubic : 18 ≤ (KotzigMatchingScale.scale (q/l))^3*n)
     (p : ℝ) (s : Fin l → ℝ) (p1 : p ≤ 1) (s0 : ∀ i, 0 ≤ s i) (budget : ∑ i, s i ≤ p)
@@ -20196,13 +16658,8 @@ theorem polynomial (l : ℕ) (l0 : 0 < l) (q : ℝ) (q0 : 0 < q) (q1 : q ≤ 1)
 end KotzigMatchingLayersFinite
 end
 
-
--- Source module: KotzigInducedLayerLawFinite
 section
-/- # Random reservoirs for the exact induced matching schedule
-This specializes the simultaneous matching law to integer layer sizes
-whose sum is exactly the number of vertices added by a Restores chain.
-Both the layer count and reserve density may vary with host size. -/
+
 namespace KotzigInducedLayerLawFinite
 open Finset Filter SimpleGraph KotzigLeafPeeling KotzigMatchingLayers
 open KotzigCyclicPrescribed KotzigReservoir KotzigCoupling KotzigExactRequest KotzigFinishingLaw
@@ -20247,10 +16704,8 @@ theorem reservoirs (l : ℕ) (l0 : 0 < l) (q : ℝ) (q0 : 0 < q) (q1 : q ≤ 1)
 end KotzigInducedLayerLawFinite
 end
 
-
--- Source module: KotzigAnchoredCompletion
 section
-/- # Completing the matching-path-matching stages with replete anchors -/
+
 namespace KotzigAnchoredCompletion
 open Finset SimpleGraph KotzigLeafPeeling KotzigCyclicPrescribed KotzigExactRequest
 open KotzigCoupling KotzigReservoir KotzigStarCore KotzigAnchoredStarsFinite KotzigMatchingLayers
@@ -20334,10 +16789,8 @@ theorem finish {A : Type*} [DecidableEq A] (G : SimpleGraph A) (U R₂ R₃ R₄
 end KotzigAnchoredCompletion
 end
 
-
--- Source module: KotzigAnchoredCompletionFinite
 section
-/- # Finite probability bound for the last three near-embedding stages -/
+
 namespace KotzigAnchoredCompletionFinite
 open Finset SimpleGraph KotzigLeafPeeling KotzigCyclicPrescribed KotzigExactRequest
 open KotzigCoupling KotzigReservoir KotzigFinishingLaw KotzigAnchoredStarsFinite
@@ -20433,10 +16886,8 @@ theorem finish {A : Type*} [DecidableEq A] (G : SimpleGraph A) (U R₂ R₃ R₄
 end KotzigAnchoredCompletionFinite
 end
 
-
--- Source module: KotzigCaseANearError
 section
-/- # Vanishing of the complete finite near-embedding error -/
+
 namespace KotzigCaseANearError
 open Filter Topology KotzigThreshold KotzigCaseANearScales KotzigAnchoredCompletionFinite
 
@@ -20480,8 +16931,6 @@ theorem exponents (n : ℕ) :
   push_cast
   refine ⟨?_,?_,?_,?_⟩ <;> field_simp <;> ring
 
-/- Every term of the finite near-embedding bound tends to zero for the
-explicit catalogue-scale choices d=D^128, q=D^-20, beta=D^-8. -/
 theorem tendsto_error : Tendsto error atTop (𝓝 0) := by
   have s1 := KotzigThresholdDecay.concentration 1576 1 (1/131072) (by norm_num)
   have s0 := KotzigThresholdDecay.concentration 1576 0 (1/131072) (by norm_num)
@@ -20510,10 +16959,8 @@ theorem tendsto_error : Tendsto error atTop (𝓝 0) := by
 end KotzigCaseANearError
 end
 
-
--- Source module: KotzigInducedStages
 section
-/- # Transporting decomposition stages out of an induced vertex subtype -/
+
 namespace KotzigInducedStages
 open Finset SimpleGraph KotzigLeafPeeling KotzigStarStep
 variable {A : Type*} [DecidableEq A] {K : Finset A}
@@ -20532,9 +16979,6 @@ theorem lift_mono {R S : Finset K} (rs : R ⊆ S) : lift R ⊆ lift S := image_s
   image_sdiff R S Subtype.val_injective
 
 @[simp] theorem lift_empty : lift (∅ : Finset K)=∅ := by simp [lift]
-
-@[simp] theorem lift_univ : lift (univ : Finset K)=K := by
-  ext a; simp [lift]
 
 noncomputable def equiv (S : Finset K) : S ≃ lift S :=
   Equiv.ofBijective (fun x => ⟨x.val.val,mem_image_of_mem _ x.property⟩) ⟨
@@ -20613,10 +17057,8 @@ theorem stars (G : SimpleGraph A) (R S : Finset K) (d : ℕ)
 end KotzigInducedStages
 end
 
-
--- Source module: KotzigInducedPaths
 section
-/- # Transporting the short-path stage back to the ambient graph -/
+
 namespace KotzigInducedStages
 open Finset SimpleGraph KotzigPathExtension KotzigTreeSplitting
 
@@ -20672,10 +17114,8 @@ theorem paths {A : Type*} [DecidableEq A] (G : SimpleGraph A) {K : Finset A}
 end KotzigInducedStages
 end
 
-
--- Source module: KotzigInducedSplitting
 section
-/- # Five-stage splitting of an induced tree in its original vertex type -/
+
 namespace KotzigInducedSplitting
 open Finset SimpleGraph KotzigLeafPeeling KotzigStarStep KotzigTreeSplitting KotzigInducedStages
 
@@ -20717,13 +17157,8 @@ theorem split {A : Type*} [DecidableEq A] (G : SimpleGraph A) (K U : Finset A)
 end KotzigInducedSplitting
 end
 
-
--- Source module: KotzigSmallStarStartFinite
 section
-/- # Composing the small-forest start and large-star extension
-The initial core pool may be one piece of a larger family. Other reserved
-pieces and the newly constructed independent leftovers stay unused.
--/
+
 namespace KotzigSmallStarStartFinite
 open Finset SimpleGraph KotzigReservoir KotzigCoupling KotzigFinishingLaw
 open KotzigCyclicPrescribed KotzigExactRequest KotzigStarCore KotzigSmallCore
@@ -20827,13 +17262,8 @@ theorem start {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A)
 end KotzigSmallStarStartFinite
 end
 
-
--- Source module: KotzigInitialReservoirs
 section
-/- # Disjoint initial reservoirs and the law of their union
-The ground type may include both vertices and colours, so each piece has
-the required joint product law. Distinct pieces are disjoint, not independent.
--/
+
 namespace KotzigInitialReservoirs
 open Finset KotzigReservoir KotzigCoupling KotzigCategoricalReservoir KotzigFinishingLaw
 
@@ -20889,10 +17319,8 @@ theorem build {A J : Type*} [Fintype A] [DecidableEq A] [Fintype J] [DecidableEq
 end KotzigInitialReservoirs
 end
 
-
--- Source module: KotzigFieldProjection
 section
-/- # Vertex and colour marginal laws of a joint product field -/
+
 namespace KotzigFieldProjection
 open Finset KotzigReservoir KotzigCoupling KotzigFinishingLaw
 
@@ -20930,13 +17358,8 @@ theorem marginals {K V Ω : Type*} [Fintype K] [Fintype V] [Fintype Ω]
 end KotzigFieldProjection
 end
 
-
--- Source module: KotzigInitialStarLawFinite
 section
-/- # The first two stages with six disjoint initial reservoirs
-Piece zero holds the small core. All other pieces, together with the
-independent leftover from piece zero, remain unused after adding stars.
--/
+
 namespace KotzigInitialStarLawFinite
 open Finset SimpleGraph KotzigReservoir KotzigCoupling KotzigFinishingLaw
 open KotzigCyclicPrescribed KotzigExactRequest KotzigAnchoredStarsFinite
@@ -21019,13 +17442,8 @@ theorem start {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A)
 end KotzigInitialStarLawFinite
 end
 
-
--- Source module: KotzigComplementPools
 section
-/- # Splitting the unused vertex and colour pools on one extension
-The input pools may depend on one another. Each splitting preserves all
-previous events, and no independence between the two pools is assumed.
--/
+
 namespace KotzigComplementPools
 open Finset KotzigReservoir KotzigCoupling KotzigFinishingLaw
 open KotzigCategoricalReservoir KotzigReservoirEnlargement
@@ -21078,10 +17496,8 @@ theorem split {Ω A B J : Type*} [Fintype Ω] [Fintype A] [Fintype B] [Fintype J
 end KotzigComplementPools
 end
 
-
--- Source module: KotzigNearPoolAllocation
 section
-/- # Disjointness and protected leftovers for the five embedding stages -/
+
 namespace KotzigNearPoolAllocation
 open Finset
 
@@ -21127,13 +17543,8 @@ theorem allocate {A : Type*} [DecidableEq A] (old W : Finset A)
 end KotzigNearPoolAllocation
 end
 
-
--- Source module: KotzigNearEmbeddingFinite
 section
-/- # A finite randomized near-embedding from the five-stage decomposition
-All reservoirs live on one finite probability space. The output keeps
-main unused pools and an independent small leftover field, with repletion.
--/
+
 namespace KotzigNearEmbeddingFinite
 open Finset SimpleGraph KotzigLeafPeeling KotzigCyclicPrescribed KotzigExactRequest
 open KotzigCoupling KotzigReservoir KotzigFinishingLaw KotzigAnchoredStarsFinite
@@ -21249,13 +17660,8 @@ theorem assemble {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A)
 end KotzigNearEmbeddingFinite
 end
 
-
--- Source module: KotzigStarRemainder
 section
-/- # Counting added star leaves that are not leaves of the whole forest
-The intermediate forest need not be connected. The bound therefore retains
-an additive core-size allowance, which can be absorbed by the density budget.
--/
+
 namespace KotzigStarRemainder
 open Finset SimpleGraph KotzigLeafPeeling KotzigStarStep
 
@@ -21293,14 +17699,11 @@ theorem nonleaf_bound {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A
   have size := card_le_univ S
   omega
 
-/- The same large-leaf-star pruning predicate as in the catalogue Case A. -/
 noncomputable def retained {A : Type*} [Fintype A] (G : SimpleGraph A) (k : ℕ) : Finset A := by
   classical
   exact univ.filter (fun w => ¬(G.degree w=1 ∧ ∃ v, G.Adj v w ∧
     k ≤ (univ.filter (fun u => G.Adj v u ∧ G.degree u=1)).card))
 
-/- A version of the star-stage remainder estimate that also covers
-disconnected intermediate forests. The extra core-size term is explicit. -/
 theorem retained_bound {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A)
     (forest : G.IsAcyclic) (R S : Finset A) (d k : ℕ) (step : AddsStars G d R S) :
     (retained G k).card ≤ 2*(Fintype.card A-S.card)+(k+2)*R.card := by
@@ -21341,37 +17744,14 @@ theorem retained_bound {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph 
   have qsize := card_le_univ Q
   dsimp only [B] at first bound
   rw [outside] at first
-  rw [Nat.add_mul,Nat.mul_comm k] 
+  rw [Nat.add_mul,Nat.mul_comm k]
   omega
-
-/- The retained-core size forces enough space after the star stage.
-All size and hierarchy assumptions are finite and explicit. -/
-theorem density {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A)
-    (forest : G.IsAcyclic) (R S : Finset A) (d k : ℕ) (step : AddsStars G d R S)
-    (n ε p : ℝ) (n0 : 0 < n) (ε0 : 0 ≤ ε)
-    (order : (Fintype.card A:ℝ) ≤ (1-ε)*n)
-    (small : (d:ℝ)*R.card ≤ n) (hierarchy : (k:ℝ)+2 ≤ ε*d)
-    (core : p*n ≤ (retained G k).card) : p+ε ≤ 2*(1-(S.card:ℝ)/n) := by
-  have bound : ((retained G k).card:ℝ) ≤
-      2*((Fintype.card A:ℝ)-S.card)+((k:ℝ)+2)*R.card := by
-    have h := Nat.cast_le (α:=ℝ).mpr (retained_bound G forest R S d k step)
-    push_cast [Nat.cast_sub (card_le_univ S)] at h
-    exact h
-  have room : ((k:ℝ)+2)*R.card ≤ ε*n := by
-    have a := mul_le_mul_of_nonneg_right hierarchy (Nat.cast_nonneg (α:=ℝ) R.card)
-    have b := mul_le_mul_of_nonneg_left small ε0
-    nlinarith
-  have product : (p+ε)*n ≤ 2*(n-S.card) := by nlinarith
-  rw [show 2*(1-(S.card:ℝ)/n)=(2*(n-S.card))/n by field_simp]
-  exact (le_div_iff₀ n0).mpr product
 
 end KotzigStarRemainder
 end
 
-
--- Source module: KotzigNearDensity
 section
-/- # Explicit density budgets using the original tree's retained core -/
+
 namespace KotzigNearDensity
 
 theorem budgets (n N a₁ a₂ a₃ a₄ d k P e η β : ℝ)
@@ -21413,13 +17793,8 @@ theorem budgets (n N a₁ a₂ a₃ a₄ d k P e η β : ℝ)
 end KotzigNearDensity
 end
 
-
--- Source module: KotzigNearTreeFinite
 section
-/- # A finite near-embedding for an induced core of the original forest
-The retained-core hypothesis is applied to the original ambient graph;
-no stability assertion for pruning after leaf deletion is needed.
--/
+
 namespace KotzigNearTreeFinite
 open Finset SimpleGraph KotzigReservoir KotzigCoupling KotzigFinishingLaw
 open KotzigCyclicPrescribed KotzigExactRequest KotzigAnchoredStarsFinite KotzigAnchoredCompletionFinite
@@ -21543,10 +17918,8 @@ theorem embed {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A)
 end KotzigNearTreeFinite
 end
 
-
--- Source module: KotzigNearTreeUniform
 section
-/- # Near-embedding bounds independent of the selected initial core -/
+
 namespace KotzigNearTreeUniform
 open Finset SimpleGraph KotzigReservoir KotzigCoupling KotzigFinishingLaw
 open KotzigCyclicPrescribed KotzigExactRequest KotzigAnchoredStarsFinite KotzigAnchoredCompletionFinite
@@ -21608,15 +17981,11 @@ theorem embed {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A)
 end KotzigNearTreeUniform
 end
 
-
--- Source module: KotzigLeafCore
 section
-/- # The exact leaf-deletion construction in the Case A hypothesis -/
+
 namespace KotzigLeafCore
 open Finset SimpleGraph KotzigLeafPeeling
 
-/- Any requested number of separated leaves can be deleted as a batch
-with distinct surviving parents. -/
 theorem select {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A) [DecidableRel G.Adj]
     (S : Finset A) (leaf : ∀ x ∈ S, G.degree x=1)
     (separate : ∀ x ∈ S, ∀ y ∈ S, x ≠ y → ¬G.Adj x y ∧ ∀ z, ¬(G.Adj x z ∧ G.Adj y z))
@@ -21641,8 +18010,6 @@ theorem select {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A) [Deci
   · intro x; exact mem_sdiff.mpr ⟨mem_univ _,outside x⟩
   · intro x; exact ⟨mem_univ _,mem_univ _,adj x,fun z _ hz => unique x z hz⟩
 
-/- The residual graph is a tree, with the exact deleted-leaf cardinality
-and an injective parent map into the residual vertex set. -/
 theorem residual {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A)
     (tree : G.IsTree) (Q : Finset A) (batch : Batch G univ Q) :
     (G.induce ((univ \ Q : Finset A) : Set A)).IsTree ∧
@@ -21659,17 +18026,13 @@ theorem residual {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A)
 end KotzigLeafCore
 end
 
-
--- Source module: KotzigCaseANearCatalogue
 section
-/- # The near-embedding construction under the catalogue Case A hypotheses -/
+
 namespace KotzigCaseANearCatalogue
 open Filter Topology Finset SimpleGraph KotzigReservoir KotzigCoupling KotzigFinishingLaw
 open KotzigCyclicPrescribed KotzigExactRequest KotzigAnchoredStarsFinite KotzigLeafPeeling
 open KotzigThreshold KotzigCaseANearScales KotzigCaseACoreScales
 
-/- The original large-pruned-core and separated-leaf hypotheses suffice
-for the whole near-embedding stage with explicit vanishing error. -/
 theorem embed (η : ℝ) (η0 : 0 < η) (η1 : η ≤ 1) : ∀ᶠ n in atTop,
     ∀ (hn : 0 < n) (G : SimpleGraph (Fin (n+1))) [DecidableRel G.Adj],
       G.IsTree → n/100 < (KotzigStarRemainder.retained G ((scale n)^4)).card →
@@ -21735,10 +18098,8 @@ theorem embed (η : ℝ) (η0 : 0 < η) (η1 : η ≤ 1) : ∀ᶠ n in atTop,
 end KotzigCaseANearCatalogue
 end
 
-
--- Source module: KotzigExactRates
 section
-/- # Explicit auxiliary rates for varying-density exact finishing -/
+
 namespace KotzigExactRates
 open KotzigExactParameters
 
@@ -21751,8 +18112,6 @@ noncomputable def chosen (μ u ξ e : ℝ) : Rates :=
   let σ := min (p*ξ/384) (e/16)
   ⟨α,β,l,p,δ,σ⟩
 
-/- The displayed rates are exactly the constructive choice used in the
-fixed-density proof; callers can now bound them as functions of n. -/
 theorem valid (μ u ξ e : ℝ) (μ0 : 0 < μ) (u0 : 0 < u) (u1 : u ≤ 1)
     (ξ0 : 0 < ξ) (e0 : 0 < e) :
     Valid (chosen μ u ξ e) μ u ξ ∧
@@ -21791,7 +18150,6 @@ theorem valid (μ u ξ e : ℝ) (μ0 : 0 < μ) (u0 : 0 < u) (u1 : u ≤ 1)
   · dsimp [l]; linarith [mul_pos β0 u0]
   · dsimp [p]; linarith
 
-/- Quantitative slack remains after choosing the auxiliary rates. -/
 theorem margins (μ u ξ e : ℝ) (μ0 : 0 ≤ μ) (u0 : 0 ≤ u) (ξ0 : 0 ≤ ξ) (e0 : 0 ≤ e) :
     let a := chosen μ u ξ e
     μ/2 ≤ μ-a.absorber-a.middle ∧
@@ -21818,8 +18176,6 @@ theorem margins (μ u ξ e : ℝ) (μ0 : 0 ≤ μ) (u0 : 0 ≤ u) (ξ0 : 0 ≤ �
   · linarith only [sample,δl,l0]
   · linarith only [δξ,σξ]
 
-/- If the four input densities exceed s, all six chosen rates have
-explicit polynomial lower bounds in s. -/
 theorem lower_bounds (μ u ξ e s : ℝ) (s0 : 0 < s) (s1 : s ≤ 1)
     (sμ : s ≤ μ) (su : s ≤ u) (sξ : s ≤ ξ) (se : s ≤ e) :
     let a := chosen μ u ξ e
@@ -21873,10 +18229,8 @@ theorem lower_bounds (μ u ξ e s : ℝ) (s0 : 0 < s) (s1 : s ≤ 1)
 end KotzigExactRates
 end
 
-
--- Source module: KotzigThresholdVariable
 section
-/- # Growth and concentration with a varying coefficient -/
+
 namespace KotzigThresholdVariable
 open Filter Topology KotzigThreshold
 
@@ -21907,10 +18261,8 @@ theorem concentration (C k : ℕ) (c : ℝ) (c0 : 0 < c) (f : ℕ → ℝ)
 end KotzigThresholdVariable
 end
 
-
--- Source module: KotzigCaseAFinishScales
 section
-/- # Polynomial lower bounds for the actual finishing reservoirs -/
+
 namespace KotzigCaseAFinishScales
 open Filter Topology KotzigThreshold KotzigThresholdFractions KotzigCaseANearScales
 open KotzigCaseACoreScales KotzigExactParameters
@@ -21958,8 +18310,6 @@ theorem valid : ∀ᶠ n in atTop, Valid (auxiliary n) (mu n) (u n) (xi n) := by
   exact (KotzigExactRates.valid _ _ _ _ (pos.trans_le h.1) (pos.trans_le h.2.1)
     h.2.2.2.2.2.1 (pos.trans_le h.2.2.1) h.2.2.2.2.2.2.2.1).1
 
-/- A common deliberately coarse exponent suffices for every auxiliary
-rate. It avoids any fixed-density assumption as n varies. -/
 theorem lower_bounds : ∀ᶠ n in atTop,
     1/(scale n:ℝ)^5000 ≤ (auxiliary n).absorber ∧
     1/(scale n:ℝ)^5000 ≤ (auxiliary n).middle ∧
@@ -22120,10 +18470,8 @@ theorem sampling_gates : ∀ᶠ n : ℕ in atTop,
 end KotzigCaseAFinishScales
 end
 
-
--- Source module: KotzigCaseAFinishGeometry
 section
-/- # Palette capacity and the almost-cover parameters at the catalogue scale -/
+
 namespace KotzigCaseAFinishGeometry
 open Filter Topology KotzigThreshold KotzigThresholdFractions KotzigCaseACoreScales
 open KotzigCaseAFinishScales
@@ -22309,10 +18657,8 @@ theorem gates : ∀ᶠ n : ℕ in atTop,
 end KotzigCaseAFinishGeometry
 end
 
-
--- Source module: KotzigCaseAFinishCatalogue
 section
-/- # Exact finishing with all catalogue-scale gates discharged -/
+
 namespace KotzigCaseAFinishCatalogue
 open Filter Topology Finset KotzigCoupling KotzigFinishingLaw KotzigReservoir KotzigCyclicPrescribed
 open KotzigExactRequest KotzigCaseACoreScales KotzigCaseAFinishScales KotzigCaseAFinishGeometry
@@ -22325,8 +18671,6 @@ noncomputable def error (n : ℕ) : ℝ :=
   ((2*(n:ℝ)+1)^2*Real.exp (1-(min (auxiliary n).absorber (u n))^3*n/12)+
     2*Real.exp (-(auxiliary n).absorber*n/4))
 
-/- Uniform over all finite joint laws with the prescribed marginals.
-No unproved parameter gates remain in this exact-finishing estimate. -/
 theorem finishing : ∀ᶠ n : ℕ in atTop,
     ∀ (hn : 0 < n) {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ), (∀ w, 0 ≤ ρ w) →
       ∀ (V : Ω → Host n → Bool) (C : Ω → Fin n → Bool) (W : Ω → Field n),
@@ -22360,10 +18704,8 @@ theorem finishing : ∀ᶠ n : ℕ in atTop,
 end KotzigCaseAFinishCatalogue
 end
 
-
--- Source module: KotzigCaseAFinishAmplification
 section
-/- # The polynomial amplification error with rounded sample sizes -/
+
 namespace KotzigCaseAFinishAmplification
 open Filter Topology KotzigThreshold KotzigCaseAFinishGeometry
 
@@ -22435,10 +18777,8 @@ theorem tendsto_error : Tendsto error atTop (𝓝 0) := by
 end KotzigCaseAFinishAmplification
 end
 
-
--- Source module: KotzigCaseAFinishError
 section
-/- # Vanishing of the complete catalogue-scale exact-finishing error -/
+
 namespace KotzigCaseAFinishError
 open Filter Topology KotzigThreshold KotzigCaseAFinishScales KotzigCaseAFinishGeometry
 
@@ -22524,13 +18864,8 @@ theorem tendsto_error : Tendsto KotzigCaseAFinishCatalogue.error atTop (𝓝 0) 
 end KotzigCaseAFinishError
 end
 
-
--- Source module: KotzigCoreCompletionFinite
 section
-/- # Finite completion after an adaptively chosen core
-A uniform finite exact-finishing estimate is transferred across a fresh
-half-mask. The random core and its palette may depend on all original fields.
--/
+
 namespace KotzigCoreCompletionFinite
 universe u
 open Finset KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigCyclicPrescribed
@@ -22547,9 +18882,6 @@ private theorem union {Ω : Type u} [Fintype Ω] (ρ : Ω → ℝ) (nn : ∀ w, 
   have point := imp w
   by_cases a : A w <;> by_cases b : B w <;> by_cases c : C w <;> simp_all
 
-/- This bridge can be instantiated with CaseAFinishingFinite.cyclic_finishing
-at small-pool density mu/2 and repletion xi/4. The only additional error is
-that of the fresh vertex half-mask. -/
 theorem completion {n : ℕ} (hn : 0 < n) (P r e μ ξ B : ℝ) (ξ0 : 0 < ξ) (ξ1 : ξ ≤ 1)
     (finish : ∀ {Θ : Type u} [Fintype Θ] (ρ : Θ → ℝ), (∀ w, 0 ≤ ρ w) →
       ∀ (V : Θ → Host n → Bool) (C : Θ → Fin n → Bool) (W : Θ → Field n),
@@ -22628,14 +18960,11 @@ theorem completion {n : ℕ} (hn : 0 < n) (P r e μ ξ B : ℝ) (ξ0 : 0 < ξ) (
     exact bad.2 ⟨M,{h with targets := h.targets.trans (union_subset small (zsub.trans subset_union_right))}⟩
   exact (union ρ' nn' _ Bad Lost inclusion).trans (by linarith only [bf,badLoss])
 
-
 end KotzigCoreCompletionFinite
 end
 
-
--- Source module: KotzigCorePalette
 section
-/- # The exact unused palette of a rainbow tree core -/
+
 namespace KotzigCorePalette
 open Finset SimpleGraph KotzigCoreLeaves KotzigCyclicPrescribed KotzigRandomSwitcher
 
@@ -22672,7 +19001,6 @@ theorem card_used {I : Type*} [Fintype I] {n : ℕ} (hn : 0 < n)
       apply Sym2.eq_iff.mpr
       exact rain (by simpa using hz) (by simpa using hw) eq
 
-/- A core on n+1-m vertices uses n-m distinct colours. -/
 theorem unused_card {I : Type*} [Fintype I] {n : ℕ} (hn : 0 < n)
     (G : SimpleGraph I) (tree : G.IsTree) (f : I ↪ Host n)
     (rain : Rainbow (nd n hn) f G.Adj) (m : ℕ) (size : Fintype.card I+m=n+1) :
@@ -22684,7 +19012,6 @@ theorem unused_card {I : Type*} [Fintype I] {n : ℕ} (hn : 0 < n)
   simp only [card_univ,Fintype.card_fin] at comp
   omega
 
-/- Every colour avoided by the core belongs to its exact unused palette. -/
 theorem avoided {I : Type*} [Fintype I] {n : ℕ} (hn : 0 < n)
     (G : SimpleGraph I) (f : I ↪ Host n) (C : Finset (Fin n))
     (avoid : ∀ a b, G.Adj a b → nd n hn (f a) (f b) ∉ C) :
@@ -22698,15 +19025,12 @@ theorem avoided {I : Type*} [Fintype I] {n : ℕ} (hn : 0 < n)
 end KotzigCorePalette
 end
 
-
--- Source module: KotzigLeafAttachment
 section
-/- # Restoring the deleted leaves from an exact anchor matching -/
+
 namespace KotzigLeafAttachment
 open Finset SimpleGraph KotzigLeafPeeling KotzigCoreLeaves KotzigCyclicPrescribed
 open KotzigRandomSwitcher KotzigDistributive KotzigAnchoredStarsFinite
 
-/- Marking the surviving parents gives exactly the matching's source set. -/
 theorem anchors_eq {A : Type*} [DecidableEq A] {n : ℕ} (K Q : Finset A)
     (parent : Q ↪ K) (f : K ↪ Host n) :
     anchors (univ.image (fun x : Q => (parent x).val)) K f=univ.image (parent.trans f) := by
@@ -22721,8 +19045,6 @@ theorem anchors_eq {A : Type*} [DecidableEq A] {n : ℕ} (K Q : Finset A)
     obtain ⟨x,_,rfl⟩ := mem_image.mp h
     exact mem_image.mpr ⟨parent x,mem_filter.mpr ⟨mem_univ _,mem_image_of_mem _ (mem_univ x)⟩,rfl⟩
 
-/- Attach one leaf to every distinct parent and transport the resulting
-rainbow embedding back to the original vertex type. -/
 theorem restore {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A) (Q : Finset A)
     (parent : Q ↪ (univ \ Q : Finset A))
     (leaf : ∀ x : Q, At G univ x.val (parent x).val) {n : ℕ} (hn : 0 < n)
@@ -22751,13 +19073,8 @@ theorem restore {A : Type*} [Fintype A] [DecidableEq A] (G : SimpleGraph A) (Q :
 end KotzigLeafAttachment
 end
 
-
--- Source module: KotzigLeafCompletionFinite
 section
-/- # Completing a random rainbow core to the original tree
-The two finite probability estimates are combined without assuming
-independence of the core, its anchors, or the unused palette.
--/
+
 namespace KotzigLeafCompletionFinite
 universe u v
 open Finset SimpleGraph KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigCyclicPrescribed
@@ -22852,10 +19169,8 @@ theorem finish {A : Type v} [Fintype A] [DecidableEq A] (G : SimpleGraph A) (Q :
 end KotzigLeafCompletionFinite
 end
 
-
--- Source module: KotzigCaseACatalogue
 section
-/- # Catalogue Case A: the complete varying-density construction -/
+
 namespace KotzigCaseACatalogue
 open Filter Topology Finset SimpleGraph KotzigReservoir KotzigCoupling KotzigFinishingLaw
 open KotzigCyclicPrescribed KotzigExactRequest KotzigThreshold KotzigCaseACoreScales
@@ -22915,8 +19230,6 @@ theorem embedding : ∀ᶠ n : ℕ in atTop,
   rw [ξeq]
   exact finish hn ρ nn V' C' W' vl' cl' wl' vd' cd'
 
-/- The exact vertex-level Case A conclusion in the catalogue, including
-its natural-number logarithm, square-root threshold, and rounded leaf count. -/
 theorem caseA : ∀ᶠ (n : ℕ) in atTop,
     ∀ (T : SimpleGraph (Fin (n+1))) [DecidableRel T.Adj], T.IsTree →
       n/100 < (univ.filter (fun w : Fin (n+1) =>
@@ -22943,10 +19256,8 @@ theorem caseA : ∀ᶠ (n : ℕ) in atTop,
 end KotzigCaseACatalogue
 end
 
-
--- Source module: KotzigBarePathCore
 section
-/- # The exact core after deleting interiors of disjoint bare paths -/
+
 namespace KotzigBarePathCore
 open Finset SimpleGraph KotzigWalkBlocks
 variable {A : Type*} [Fintype A] [DecidableEq A] {G : SimpleGraph A} [DecidableRel G.Adj]
@@ -23036,10 +19347,8 @@ theorem boundary (F : Blocks G (k+1) m) (two : ∀ z, G.degree (F.v z)=2)
 end KotzigBarePathCore
 end
 
-
--- Source module: KotzigBarePathShortcut
 section
-/- # Shortcutting disjoint bare paths preserves connectedness -/
+
 namespace KotzigBarePathShortcut
 open Finset SimpleGraph KotzigWalkBlocks KotzigBarePathCore
 variable {A : Type*} [Fintype A] [DecidableEq A] {G : SimpleGraph A} [DecidableRel G.Adj]
@@ -23151,13 +19460,8 @@ theorem connected (F : Blocks G (k+1) m) (k0 : 0 < k)
 end KotzigBarePathShortcut
 end
 
-
--- Source module: KotzigBarePathShortcutTree
 section
-/- # The shortcut graph is a tree
-Connectedness and an edge-count upper bound suffice. No unproved assumption
-about distinct shortcut edges or absent chords is needed.
--/
+
 namespace KotzigBarePathShortcutTree
 open Finset SimpleGraph KotzigWalkBlocks KotzigBarePathCore KotzigBarePathShortcut
 variable {A : Type*} [Fintype A] [DecidableEq A] {G : SimpleGraph A} [DecidableRel G.Adj]
@@ -23255,10 +19559,8 @@ theorem tree (F : Blocks G (k+1) m) (large : 2 ≤ k)
 end KotzigBarePathShortcutTree
 end
 
-
--- Source module: KotzigBarePathDegrees
 section
-/- # Degrees away from the shortcut endpoints and absence of old chords -/
+
 namespace KotzigBarePathDegrees
 open Finset SimpleGraph KotzigWalkBlocks KotzigBarePathCore KotzigBarePathShortcut
 variable {A : Type*} [Fintype A] [DecidableEq A] {G : SimpleGraph A} [DecidableRel G.Adj]
@@ -23340,10 +19642,8 @@ theorem off_degree (F : Blocks G (k+1) m) (k0 : 0 < k) (two : ∀ z, G.degree (F
 end KotzigBarePathDegrees
 end
 
-
--- Source module: KotzigBarePathEndpoints
 section
-/- # Shortcut endpoints remain nonleaves -/
+
 namespace KotzigBarePathEndpoints
 open Finset SimpleGraph KotzigWalkBlocks KotzigBarePathCore KotzigBarePathShortcut
 variable {A : Type*} [Fintype A] [DecidableEq A] {G : SimpleGraph A} [DecidableRel G.Adj]
@@ -23423,10 +19723,8 @@ theorem right_lower (F : Blocks G (k+1) m) (large : 2 ≤ k)
 end KotzigBarePathEndpoints
 end
 
-
--- Source module: KotzigBarePathLeaves
 section
-/- # Leaf status and leaf neighbours survive bare-path shortcuts -/
+
 namespace KotzigBarePathLeaves
 open Finset SimpleGraph KotzigWalkBlocks KotzigBarePathCore KotzigBarePathShortcut
 variable {A : Type*} [Fintype A] [DecidableEq A] {G : SimpleGraph A} [DecidableRel G.Adj]
@@ -23512,10 +19810,8 @@ theorem leaf_neighbors (F : Blocks G (k+1) m) (large : 2 ≤ k)
 end KotzigBarePathLeaves
 end
 
-
--- Source module: KotzigBarePathRetained
 section
-/- # Exact loss in the retained star core under bare-path shortcuts -/
+
 namespace KotzigBarePathRetained
 open Classical
 open Finset SimpleGraph KotzigWalkBlocks KotzigBarePathCore KotzigBarePathShortcut
@@ -23575,10 +19871,8 @@ theorem retained_card (F : Blocks G (k+1) m) (large : 2 ≤ k)
 end KotzigBarePathRetained
 end
 
-
--- Source module: KotzigPathFamilyUnion
 section
-/- # Unite path families using disjoint interior and colour reservoirs -/
+
 namespace KotzigPathFamilyUnion
 open Finset
 
@@ -23678,10 +19972,8 @@ theorem unite {I J V K : Type*} [Fintype I] [Fintype J] [DecidableEq V] [Decidab
 end KotzigPathFamilyUnion
 end
 
-
--- Source module: KotzigRainbowPathFamily
 section
-/- # A checked rainbow path family and its exact palette -/
+
 namespace KotzigRainbowPathFamily
 open Finset
 
@@ -23768,10 +20060,8 @@ theorem merge {I J V K : Type*} [Fintype I] [Fintype J] [DecidableEq V] [Decidab
 end KotzigRainbowPathFamily
 end
 
-
--- Source module: KotzigBarePathExtension
 section
-/- # Extending a core embedding along a prescribed path family -/
+
 namespace KotzigBarePathExtension
 open Classical
 open Finset SimpleGraph KotzigWalkBlocks KotzigBarePathCore KotzigBarePathShortcut
@@ -23806,10 +20096,6 @@ noncomputable def split (F : Blocks G (k+1) m) : (core F ⊕ (Fin m × Fin (k-1)
       obtain ⟨z,_,eq⟩ := mem_image.mp hi
       exact ⟨.inr z,eq⟩
 
-@[simp] theorem split_left (F : Blocks G (k+1) m) (x : core F) : split F (.inl x)=x.val := rfl
-@[simp] theorem split_right (F : Blocks G (k+1) m) (z : Fin m × Fin (k-1)) : split F (.inr z)=inner F z := rfl
-
-/- The path interiors are fresh from the entire embedded core. -/
 noncomputable def extend (F : Blocks G (k+1) m) (c : V → V → K) (g : core F ↪ V)
     (U : Finset V) (fresh : ∀ x, g x ∉ U)
     (P : Family c (fun i => g (left F i)) (fun i => g (right F i)) U k) : A ↪ V := by
@@ -23882,10 +20168,8 @@ theorem extend_path (F : Blocks G (k+1) m) (c : V → V → K) (g : core F ↪ V
 end KotzigBarePathExtension
 end
 
-
--- Source module: KotzigBarePathEdges
 section
-/- # Exact partition of tree edges into core edges and bare-path edges -/
+
 namespace KotzigBarePathEdges
 open Finset SimpleGraph KotzigWalkBlocks KotzigBarePathCore KotzigBarePathShortcut
   KotzigBarePathShortcutTree
@@ -23943,10 +20227,8 @@ theorem classify (F : Blocks G (k+1) m) (large : 2 ≤ k)
 end KotzigBarePathEdges
 end
 
-
--- Source module: KotzigBarePathRainbow
 section
-/- # Rainbow extension across all removed bare paths -/
+
 namespace KotzigBarePathRainbow
 open Classical Finset SimpleGraph KotzigWalkBlocks KotzigBarePathCore KotzigBarePathShortcut
   KotzigBarePathExtension KotzigRainbowPathFamily KotzigCoreLeaves
@@ -24008,13 +20290,8 @@ theorem rainbow (F : Blocks G (k+1) m) (large : 2 ≤ k)
 end KotzigBarePathRainbow
 end
 
-
--- Source module: KotzigPathParameters
 section
-/- # Integer parameters for the three path constructions
-The identities hold for every admissible catalogue length. Absorber path
-counts are rounded to a multiple of three, losing at most two paths.
--/
+
 namespace KotzigPathParameters
 open Filter Topology KotzigThreshold KotzigThresholdFractions
 
@@ -24034,11 +20311,6 @@ theorem absorber_groups (k m : ℕ) (res : k%12=7) (dvd : 695 ∣ k)
   · exact Nat.mul_pos (by omega) pos
   · rw [show k/695-1+1=k/695 by omega,← mul_assoc,count]
 
-theorem partition (M a b : ℕ) (room : a+b ≤ M) :
-    (M-a-3*(b/3))+a+3*(b/3)=M ∧
-      3*(b/3) ≤ b ∧ b ≤ 3*(b/3)+2 ∧ 3 ∣ 3*(b/3) := by
-  omega
-
 theorem length_growth (M : ℕ) : ∀ᶠ n in atTop,
     ∀ k : ℕ, Nat.sqrt (scale n) < k+8340 → M < k := by
   filter_upwards [scale_tendsto.eventually_ge_atTop ((M+8340)^2)] with n h
@@ -24046,134 +20318,19 @@ theorem length_growth (M : ℕ) : ∀ᶠ n in atTop,
   intro k close
   omega
 
-theorem path_count_growth (M : ℕ) : ∀ᶠ n in atTop,
-    ∀ k : ℕ, 0 < k → k ≤ Nat.sqrt (scale n) → M ≤ n/(6400*k) := by
-  filter_upwards [(quotient 2).eventually_ge_atTop M,
-    scale_tendsto.eventually_ge_atTop 6400] with n count large
-  intro k k0 upper
-  have ku : k ≤ scale n := by
-    have sq := Nat.sqrt_le (scale n)
-    nlinarith
-  have den : 6400*k ≤ (scale n)^2 := by nlinarith
-  have bound := (Nat.le_div_iff_mul_le (pow_pos (scale_pos n) 2)).mp count
-  apply (Nat.le_div_iff_mul_le (by omega : 0 < 6400*k)).mpr
-  exact (Nat.mul_le_mul_left M den).trans bound
-
-/- The rounded number of bare paths still covers a fixed positive fraction. -/
-theorem covered_fraction (n k : ℕ) (n0 : 0 < n) (k0 : 0 < k)
-    (count : 0 < n/(6400*k)) :
-    1/12800 ≤ ((n/(6400*k):ℕ):ℝ)*k/n ∧
-      ((n/(6400*k):ℕ):ℝ)*k/n ≤ 1/6400 := by
-  have nr : (0:ℝ) < n := by exact_mod_cast n0
-  have low : n < (n/(6400*k)+1)*(6400*k) := by
-    have rem := Nat.mod_lt n (by omega : 0 < 6400*k)
-    have eq := Nat.div_add_mod n (6400*k)
-    nlinarith
-  have upper : (n/(6400*k))*(6400*k) ≤ n := Nat.div_mul_le_self ..
-  have qr : (1:ℝ) ≤ (n/(6400*k):ℕ) := by exact_mod_cast count
-  have kr : (0:ℝ) < k := by exact_mod_cast k0
-  have lo : (n:ℝ) < ((n/(6400*k):ℕ)+1)*(6400*k) := by exact_mod_cast low
-  have hi : ((n/(6400*k):ℕ):ℝ)*(6400*k) ≤ n := by exact_mod_cast upper
-  constructor
-  · apply (le_div_iff₀ nr).mpr
-    have prod := mul_le_mul_of_nonneg_right qr kr.le
-    nlinarith
-  · apply (div_le_iff₀ nr).mpr
-    nlinarith
-
 end KotzigPathParameters
 end
 
-
--- Source module: KotzigSelectedBarePaths
 section
-/- # Choosing a smaller bare-path family for the fixed density hierarchy -/
+
 namespace KotzigSelectedBarePaths
 open Filter Topology KotzigThreshold KotzigThresholdFractions
-
-theorem available (n k C : ℕ) (k0 : 0 < k) (large : 6400 ≤ C) :
-    n/(C*k) ≤ n/(6400*k) :=
-  Nat.div_le_div_left (Nat.mul_le_mul_right k large) (by omega)
-
-theorem restrict {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    {N M k : ℕ} (count : M ≤ N) (Q : Fin N → Fin (k+1) → V)
-    (inj : ∀ a i b j, Q a i=Q b j → a=b ∧ i=j)
-    (adj : ∀ a (j : Fin k), G.Adj (Q a j.castSucc) (Q a j.succ))
-    (bare : ∀ a (j : Fin (k+1)), 0 < j.val → j.val < k → G.degree (Q a j)=2) :
-    ∃ P : Fin M → Fin (k+1) → V,
-      (∀ a i b j, P a i=P b j → a=b ∧ i=j) ∧
-      (∀ a (j : Fin k), G.Adj (P a j.castSucc) (P a j.succ)) ∧
-      (∀ a (j : Fin (k+1)), 0 < j.val → j.val < k → G.degree (P a j)=2) := by
-  let e := Fin.castLEEmb count
-  refine ⟨fun a => Q (e a),?_,fun a => adj (e a),fun a => bare (e a)⟩
-  intro a i b j h
-  obtain ⟨eq,ij⟩ := inj _ _ _ _ h
-  exact ⟨e.injective eq,ij⟩
-
-theorem growth (C M : ℕ) (C0 : 0 < C) : ∀ᶠ n : ℕ in atTop,
-    ∀ k : ℕ, 0 < k → k ≤ Nat.sqrt (scale n) → M ≤ n/(C*k) := by
-  filter_upwards [(quotient 2).eventually_ge_atTop M,
-    scale_tendsto.eventually_ge_atTop C] with n count large
-  intro k k0 upper
-  have ku : k ≤ scale n := by have sq := Nat.sqrt_le (scale n); nlinarith
-  have den : C*k ≤ (scale n)^2 := by nlinarith
-  have bound := (Nat.le_div_iff_mul_le (pow_pos (scale_pos n) 2)).mp count
-  apply (Nat.le_div_iff_mul_le (Nat.mul_pos C0 k0)).mpr
-  exact (Nat.mul_le_mul_left M den).trans bound
-
-theorem fraction (n k C : ℕ) (n0 : 0 < n) (k0 : 0 < k) (C0 : 0 < C)
-    (count : 0 < n/(C*k)) :
-    1/(2*(C:ℝ)) ≤ ((n/(C*k):ℕ):ℝ)*k/n ∧
-      ((n/(C*k):ℕ):ℝ)*k/n ≤ 1/(C:ℝ) := by
-  have nr : (0:ℝ) < n := by exact_mod_cast n0
-  have cr : (0:ℝ) < C := by exact_mod_cast C0
-  have kr : (0:ℝ) < k := by exact_mod_cast k0
-  have low : n < (n/(C*k)+1)*(C*k) := by
-    have rem := Nat.mod_lt n (Nat.mul_pos C0 k0)
-    have eq := Nat.div_add_mod n (C*k)
-    nlinarith
-  have lo : (n:ℝ) < ((n/(C*k):ℕ)+1)*((C:ℝ)*k) := by exact_mod_cast low
-  have hi : ((n/(C*k):ℕ):ℝ)*((C:ℝ)*k) ≤ n := by exact_mod_cast Nat.div_mul_le_self n (C*k)
-  have qr : (1:ℝ) ≤ (n/(C*k):ℕ) := by exact_mod_cast count
-  have prod := mul_le_mul_of_nonneg_right qr (mul_nonneg cr.le kr.le)
-  constructor
-  · apply (div_le_div_iff₀ (by positivity : (0:ℝ) < 2*C) nr).mpr
-    nlinarith only [lo,prod]
-  · apply (div_le_div_iff₀ nr cr).mpr
-    nlinarith only [hi]
-
-/- The number of selected paths, as a fraction of the host order, tends
-uniformly to zero over all catalogue-admissible lengths. -/
-theorem sparse (C : ℕ) (C0 : 0 < C) (ε : ℝ) (ε0 : 0 < ε) : ∀ᶠ n : ℕ in atTop,
-    ∀ k : ℕ, Nat.sqrt (scale n) < k+8340 → ((n/(C*k):ℕ):ℝ)/n < ε := by
-  filter_upwards [KotzigPathParameters.length_growth ⌈1/ε⌉₊,eventually_ge_atTop 1] with n large n1
-  intro k close
-  have kl := large k close
-  have k0 : 0 < k := by omega
-  have kr : (0:ℝ) < k := by exact_mod_cast k0
-  have nr : (0:ℝ) < n := by exact_mod_cast (show 0 < n by omega)
-  have realLarge : 1/ε < (k:ℝ) := (Nat.le_ceil (1/ε)).trans_lt (by exact_mod_cast kl)
-  have ek : 1 < ε*(k:ℝ) := by
-    have := (div_lt_iff₀ ε0).mp realLarge
-    nlinarith only [this]
-  have basic := Nat.div_mul_le_self n (C*k)
-  have ck : k ≤ C*k := by nlinarith
-  have bound : ((n/(C*k):ℕ):ℝ)*(k:ℝ) ≤ n := by
-    exact_mod_cast (Nat.mul_le_mul_left (n/(C*k)) ck).trans basic
-  have part : ((n/(C*k):ℕ):ℝ)/n ≤ 1/(k:ℝ) := (div_le_div_iff₀ nr kr).mpr (by simpa using bound)
-  exact part.trans_lt ((div_lt_iff₀ kr).mpr ek)
 
 end KotzigSelectedBarePaths
 end
 
-
--- Source module: KotzigInteriorBarePaths
 section
-/- # Admissible bare paths whose endpoints also have degree two
-Retaining 4170 edges at either end avoids changing leaf adjacency when a
-selected path is later replaced by a shortcut. The new length has the same
-congruences, since 8340 is divisible by both 12 and 695.
--/
+
 namespace KotzigInteriorBarePaths
 open Filter Topology KotzigThreshold
 
@@ -24248,10 +20405,8 @@ theorem sparse (C : ℕ) (C0 : 0 < C) (ε : ℝ) (ε0 : 0 < ε) : ∀ᶠ n : ℕ
 end KotzigInteriorBarePaths
 end
 
-
--- Source module: KotzigBarePathInterface
 section
-/- # Endpoint, palette, and input adapters for the bare-path construction -/
+
 namespace KotzigBarePathInterface
 open Classical Finset SimpleGraph KotzigWalkBlocks KotzigBarePathCore KotzigBarePathShortcut
   KotzigCyclicPrescribed KotzigRandomSwitcher KotzigCoreLeaves
@@ -24276,11 +20431,6 @@ def ends (F : Blocks G (k+1) m) (k0 : 0 < k) : (Fin m × Fin 2) ↪ core F where
     have first := congrArg (fun z : Fin m × Fin (k+1) => z.1) same
     change a.1=b.1 at first
     exact Prod.ext first (endpointIndex_injective k0 (congrArg (fun z : Fin m × Fin (k+1) => z.2) same))
-
-@[simp] theorem ends_first (F : Blocks G (k+1) m) (k0 : 0 < k) (i : Fin m) :
-    ends F k0 (i,0)=left F i := rfl
-@[simp] theorem ends_last (F : Blocks G (k+1) m) (k0 : 0 < k) (i : Fin m) :
-    ends F k0 (i,1)=right F i := rfl
 
 theorem unused_card (F : Blocks G (k+1) m) (large : 2 ≤ k)
     (two : ∀ z, G.degree (F.v z)=2) (original : G.IsTree)
@@ -24318,14 +20468,8 @@ theorem blocks {N M l : ℕ} (count : M ≤ N) (length : l+8340=k)
 end KotzigBarePathInterface
 end
 
-
--- Source module: KotzigLayeredReservoirProbability
 section
-/- # Simultaneous matching reservoirs at shrinking densities
 
-The regularity scale is explicit. All matching requests remain uniform over
-the source sets chosen after the reservoirs have been observed.
--/
 namespace KotzigLayeredReservoirProbability
 open Finset Filter Topology KotzigThreshold KotzigThresholdFractions
   KotzigNibblePolynomialMargin KotzigReservoir KotzigCyclicPrescribed
@@ -24351,8 +20495,6 @@ theorem tolerance_lower (A B n : ℕ) (r β : ℝ)
     _ ≤ coefficient*(r^2*β^7) := mul_le_mul_of_nonneg_left product c0
     _ = _ := by unfold coefficient tolerance; ring
 
-/- One eventual threshold works for every pair of densities in the stated
-range, including densities chosen from the path length at that host size. -/
 theorem gates (A B : ℕ) : ∀ᶠ n : ℕ in atTop, ∀ r β : ℝ,
     1/(scale n:ℝ)^A ≤ r → r ≤ 1/2 → 1/(scale n:ℝ)^B ≤ β → β ≤ 1 →
     0 < r ∧ r < 1 ∧ 0 < β ∧ 0 < eta A B n ∧ eta A B n ≤ 1/8 ∧
@@ -24515,32 +20657,11 @@ theorem family_failure {n : ℕ} (hn : 0 < n) (A B : ℕ) (r β : ℝ)
   intro ω _
   by_cases h : ∃ i, bad i ω <;> simp only [bad] at h ⊢ <;> simp [h]
 
-theorem whp (A B L : ℕ) (ε : ℝ) (ε0 : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ r β : ℝ,
-      1/(scale n:ℝ)^A ≤ r → r ≤ 1/2 → 1/(scale n:ℝ)^B ≤ β → β ≤ 1 →
-      ∀ {I Ω : Type*} [Fintype I] [Fintype Ω], Fintype.card I ≤ (scale n)^L →
-      ∀ (ρ : Ω → ℝ), (∀ ω, 0 ≤ ρ ω) →
-      ∀ (Z : I → Ω → Host n → Bool) (D : I → Ω → Fin n → Bool),
-      (∀ i, HasLaw ρ (Z i) (fun _ => r/2)) → (∀ i, HasLaw ρ (D i) (fun _ => r)) →
-      prob ρ (fun ω => ∃ i, ¬((bitSet (Z i ω)).card ≤ ⌊r*n⌋₊+⌊β*n⌋₊ ∧
-        middle hn (bitSet (Z i ω)) (bitSet (D i ω)) ⌊r*n⌋₊ ⌊β*n⌋₊)) < ε := by
-  filter_upwards [gates A B,(decay A B L).eventually_lt_const ε0] with n gate small
-  intro hn r β rl ru bl bu I Ω _ _ count ρ nn Z D zl dl
-  obtain ⟨r0,r1,b0,e0,e1,eg,eb,er,room,cubic,large⟩ := gate r β rl ru bl bu
-  apply (family_failure hn A B r β r0 r1 b0 bu e0 e1 eg eb er room cubic large ρ nn Z D zl dl).trans_lt
-  apply lt_of_le_of_lt _ small
-  exact mul_le_mul_of_nonneg_right (by exact_mod_cast count) (error_nonneg A B n)
-
 end KotzigLayeredReservoirProbability
 end
 
-
--- Source module: KotzigLayeredPaletteProbability
 section
-/- # Additive palette-size bounds for a growing family of reservoirs
-Only the individual product marginal laws are used. The reservoirs may be
-dependent, as they are when chosen by a categorical partition.
--/
+
 namespace KotzigLayeredPaletteProbability
 open Finset Filter Topology KotzigReservoir KotzigCoupling KotzigFinishingLaw
   KotzigThreshold
@@ -24621,34 +20742,11 @@ theorem decay (B L : ℕ) : Tendsto (fun n : ℕ =>
   congr 1
   ring
 
-theorem whp (B L : ℕ) (ε : ℝ) (ε0 : 0 < ε) : ∀ᶠ n : ℕ in atTop,
-    ∀ t : ℝ, 1/(scale n:ℝ)^B ≤ t → t ≤ 1 →
-    ∀ {I Ω : Type*} [Fintype I] [Fintype Ω], Fintype.card I ≤ (scale n)^L →
-    ∀ (ρ : Ω → ℝ), (∀ ω, 0 ≤ ρ ω) → ∀ (X : I → Ω → Fin n → Bool)
-      (p : I → ℝ), (∀ i, 0 ≤ p i) → (∀ i, p i ≤ 1) →
-      (∀ i, HasLaw ρ (X i) (fun _ => p i)) →
-      prob ρ (fun ω => ((∑ i, p i)+2*t*Fintype.card I)*n <
-        ((univ.biUnion (fun i => bitSet (X i ω))).card:ℝ)) < ε := by
-  filter_upwards [(decay B L).eventually_lt_const ε0] with n small
-  intro t low t1 I Ω _ _ size ρ nn X p p0 p1 law
-  have D0 : (0:ℝ) < scale n := by exact_mod_cast scale_pos n
-  have t0 : 0 ≤ t := (by positivity : 0 ≤ 1/(scale n:ℝ)^B).trans low
-  have sq := pow_le_pow_left₀ (by positivity : 0 ≤ 1/(scale n:ℝ)^B) low 2
-  have exp : Real.exp (-t^2*n) ≤ Real.exp (-(1/(scale n:ℝ)^B)^2*n) := by
-    apply Real.exp_le_exp.mpr
-    have h := mul_le_mul_of_nonneg_right sq (Nat.cast_nonneg (α:=ℝ) n)
-    linarith only [h]
-  have card : (Fintype.card I:ℝ) ≤ (scale n:ℝ)^L := by exact_mod_cast size
-  exact (union_upper ρ nn X p t p0 p1 t0 t1 law).trans_lt
-    ((mul_le_mul card exp (Real.exp_pos _).le (by positivity)).trans_lt small)
-
 end KotzigLayeredPaletteProbability
 end
 
-
--- Source module: KotzigRandomRepleteSet
 section
-/- # Every colour has many edges inside one random vertex set -/
+
 namespace KotzigRandomRepleteSet
 open Finset Filter Topology KotzigReservoir KotzigRandomSwitcher KotzigCyclicPrescribed
   KotzigFinishingLaw KotzigCoupling KotzigShiftEnergy KotzigCorrelationTail
@@ -24783,25 +20881,11 @@ theorem envelope_bound (A n : ℕ) (p : ℝ) (lower : 1/(scale n:ℝ)^A ≤ p) :
       linarith only [h]
     _ = _ := by ring
 
-theorem whp (A : ℕ) (ε : ℝ) (ε0 : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ p : ℝ,
-      1/(scale n:ℝ)^A ≤ p → p ≤ 1 → ∀ {Ω : Type*} [Fintype Ω]
-      (ρ : Ω → ℝ) (X : Ω → Host n → Bool), HasLaw ρ X (fun _ => p) →
-      prob ρ (fun ω => ¬Replete hn (bitSet (X ω)) (bitSet (X ω)) (p^2*n)) < ε := by
-  have lim : Tendsto (envelope A) atTop (𝓝 0) := by simpa using envelope_decay A 0
-  filter_upwards [lim.eventually_lt_const ε0] with n small
-  intro hn p lower p1 Ω _ ρ X law
-  have D0 : (0:ℝ) < scale n := by exact_mod_cast scale_pos n
-  have p0 : 0 ≤ p := (by positivity : 0 ≤ 1/(scale n:ℝ)^A).trans lower
-  exact (law_failure hn p p0 p1 ρ X law).trans_lt ((envelope_bound A n p lower).trans_lt small)
-
 end KotzigRandomRepleteSet
 end
 
-
--- Source module: KotzigShortPathProbability
 section
-/- # Short connectors with shrinking, unequal reservoir densities -/
+
 namespace KotzigShortPathProbability
 open Finset Filter Topology KotzigReservoir KotzigCoupling KotzigFinishingLaw
   KotzigShortConnections KotzigThreshold KotzigCyclicPrescribed
@@ -24873,77 +20957,11 @@ theorem density_decay (A : ℕ) (s : ℕ → ℝ)
     Tendsto (error s) atTop (𝓝 0) := by
   simpa using amplified_decay A 0 s lower
 
-/- Different reservoirs need no independence from one another. -/
-theorem family_rate {n : ℕ} (hn : 0 < n) (large : 16 ≤ n)
-    {I Ω : Type*} [Fintype I] [Fintype Ω] (ρ : Ω → ℝ) (nn : ∀ ω, 0 ≤ ρ ω)
-    (w : I → Ω → Fin n ⊕ Host n → Bool) (p q : I → ℝ) (s : ℝ) (s0 : 0 ≤ s)
-    (sp : ∀ i, s ≤ p i) (sq : ∀ i, s ≤ q i) (p1 : ∀ i, p i ≤ 1) (q1 : ∀ i, q i ≤ 1)
-    (law : ∀ i, HasLaw ρ (w i) (rates (p i) (q i))) (k : I → ℕ)
-    (budget : ∀ i, (k i:ℝ) ≤ s^5*n/128) :
-    prob ρ (fun ω => ∃ i, ¬Robust hn (bitSet (w i ω)) (k i)) ≤
-      Fintype.card I*((2*(n:ℝ)+1)^2*Real.exp (1-s^5*n/64)) := by
-  classical
-  have one (i : I) : prob ρ (fun ω => ¬Robust hn (bitSet (w i ω)) (k i)) ≤
-      (2*(n:ℝ)+1)^2*Real.exp (1-s^5*n/64) := by
-    rw [law i (fun v => ¬Robust hn (bitSet v) (k i))]
-    exact unequal_rate hn large (p i) (q i) s s0 (sp i) (sq i) (p1 i) (q1 i) (k i) (budget i)
-  have bound := union_bound univ ρ (fun ω _ => nn ω) univ
-      (fun i ω => ¬Robust hn (bitSet (w i ω)) (k i))
-      ((2*(n:ℝ)+1)^2*Real.exp (1-s^5*n/64)) (fun i _ => by
-        apply le_trans _ (one i)
-        unfold prob
-        apply sum_le_sum
-        intro ω _
-        by_cases h : Robust hn (bitSet (w i ω)) (k i) <;> simp [h])
-  simp only [mem_univ,true_and,card_univ] at bound
-  apply le_trans _ bound
-  unfold prob
-  apply sum_le_sum
-  intro ω _
-  by_cases h : ∃ i, ¬Robust hn (bitSet (w i ω)) (k i) <;> simp [h]
-
-/- The conclusion is uniform in the ambient probability space, reservoir
-realization, and deletion budget. Neither density needs to be fixed. -/
-theorem whp (A : ℕ) (s : ℕ → ℝ)
-    (lower : ∀ᶠ n in atTop, 1/(scale n:ℝ)^A ≤ s n) (ε : ℝ) (ε0 : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ p q : ℝ,
-      s n ≤ p → s n ≤ q → p ≤ 1 → q ≤ 1 →
-      ∀ {Ω : Type*} [Fintype Ω] (ρ : Ω → ℝ) (w : Ω → Fin n ⊕ Host n → Bool),
-      HasLaw ρ w (rates p q) → ∀ k : ℕ, (k:ℝ) ≤ s n^5*n/128 →
-      prob ρ (fun ω => ¬Robust hn (bitSet (w ω)) k) < ε := by
-  filter_upwards [(density_decay A s lower).eventually_lt_const ε0,lower,eventually_ge_atTop 16]
-    with n small low large
-  intro hn p q sp sq p1 q1 Ω _ ρ w law k budget
-  have D0 : (0:ℝ) < scale n := by exact_mod_cast scale_pos n
-  have s0 : 0 ≤ s n := (by positivity : 0 ≤ 1/(scale n:ℝ)^A).trans low
-  rw [law (fun v => ¬Robust hn (bitSet v) k)]
-  exact (unequal_rate hn large p q (s n) s0 sp sq p1 q1 k budget).trans_lt small
-
-theorem family_whp (A d : ℕ) (s : ℕ → ℝ)
-    (lower : ∀ᶠ n in atTop, 1/(scale n:ℝ)^A ≤ s n) (ε : ℝ) (ε0 : 0 < ε) :
-    ∀ᶠ n : ℕ in atTop, ∀ hn : 0 < n, ∀ {I Ω : Type*} [Fintype I] [Fintype Ω],
-      Fintype.card I ≤ n^d → ∀ (ρ : Ω → ℝ), (∀ ω, 0 ≤ ρ ω) →
-      ∀ (w : I → Ω → Fin n ⊕ Host n → Bool) (p q : I → ℝ),
-      (∀ i, s n ≤ p i) → (∀ i, s n ≤ q i) → (∀ i, p i ≤ 1) → (∀ i, q i ≤ 1) →
-      (∀ i, HasLaw ρ (w i) (rates (p i) (q i))) → ∀ k : I → ℕ,
-      (∀ i, (k i:ℝ) ≤ s n^5*n/128) →
-      prob ρ (fun ω => ∃ i, ¬Robust hn (bitSet (w i ω)) (k i)) < ε := by
-  filter_upwards [(amplified_decay A d s lower).eventually_lt_const ε0,lower,eventually_ge_atTop 16]
-    with n small low large
-  intro hn I Ω _ _ count ρ nn w p q sp sq p1 q1 law k budget
-  have D0 : (0:ℝ) < scale n := by exact_mod_cast scale_pos n
-  have s0 : 0 ≤ s n := (by positivity : 0 ≤ 1/(scale n:ℝ)^A).trans low
-  apply (family_rate hn large ρ nn w p q (s n) s0 sp sq p1 q1 law k budget).trans_lt
-  apply lt_of_le_of_lt _ small
-  exact mul_le_mul_of_nonneg_right (by exact_mod_cast count) (error_nonneg s n)
-
 end KotzigShortPathProbability
 end
 
-
--- Source module: KotzigIndexedMatching
 section
-/- # Index a near-perfect matching by the original source labels -/
+
 namespace KotzigIndexedMatching
 open Finset KotzigDistributive KotzigRandomSwitcher
 
@@ -25007,10 +21025,8 @@ theorem middle {n : ℕ} {J : Type*} [Fintype J] [DecidableEq J] (hn : 0 < n)
 end KotzigIndexedMatching
 end
 
-
--- Source module: KotzigLayeredSelection
 section
-/- # Surviving chains through a sequence of almost-complete matchings -/
+
 namespace KotzigLayeredSelection
 open Finset
 
@@ -25056,10 +21072,8 @@ theorem select {I : Type*} [Fintype I] [DecidableEq I] {l m δ : ℕ}
 end KotzigLayeredSelection
 end
 
-
--- Source module: KotzigMatchingOverlap
 section
-/- # Pair two almost-complete matchings through their common target layer -/
+
 namespace KotzigMatchingOverlap
 open Finset
 
@@ -25116,10 +21130,8 @@ theorem overlap {I V : Type*} [Fintype I] [DecidableEq I] [DecidableEq V]
 end KotzigMatchingOverlap
 end
 
-
--- Source module: KotzigLayeredMatching
 section
-/- # Simultaneous tracks through overlapping near-perfect matchings -/
+
 namespace KotzigLayeredMatching
 open Finset
 
@@ -25163,10 +21175,8 @@ theorem tracks {J V : Type*} [Fintype J] [DecidableEq J] [DecidableEq V] {l m δ
 end KotzigLayeredMatching
 end
 
-
--- Source module: KotzigLayeredPaths
 section
-/- # Interleave prescribed edges with the shared vertices of matching layers -/
+
 namespace KotzigLayeredPaths
 open Finset
 
@@ -25283,10 +21293,8 @@ theorem rainbow {I K : Type*} {r : ℕ}
 end KotzigLayeredPaths
 end
 
-
--- Source module: KotzigLayeredCore
 section
-/- # Rainbow core paths through almost-complete matching layers -/
+
 namespace KotzigLayeredCore
 open Finset KotzigLayeredPaths
 
@@ -25387,10 +21395,8 @@ theorem paths {J V K : Type*} [Fintype J] [DecidableEq J] [DecidableEq V] [Decid
 end KotzigLayeredCore
 end
 
-
--- Source module: KotzigMatchingCore
 section
-/- # Obtain rainbow core paths from uniform near-perfect matching reservoirs -/
+
 namespace KotzigMatchingCore
 open Finset KotzigRandomSwitcher
 
@@ -25480,10 +21486,8 @@ theorem paths {n l m q δ : ℕ} {J : Type*} [Fintype J] [DecidableEq J]
 end KotzigMatchingCore
 end
 
-
--- Source module: KotzigPrescribedEdges
 section
-/- # An indexed matching using every prescribed colour -/
+
 namespace KotzigPrescribedEdges
 open Finset KotzigRandomSwitcher
 
@@ -25529,10 +21533,8 @@ theorem choose {I V K : Type*} [Fintype I] [Fintype V] [DecidableEq V] [Decidabl
 end KotzigPrescribedEdges
 end
 
-
--- Source module: KotzigPathAppend
 section
-/- # Concatenating indexed paths at one common endpoint -/
+
 namespace KotzigPathAppend
 open Finset
 variable {V K : Type*} {l m : ℕ}
@@ -25646,10 +21648,8 @@ theorem rainbow (c : V → V → K) (P : Fin (l+1) → V) (Q : Fin (m+1) → V)
 end KotzigPathAppend
 end
 
-
--- Source module: KotzigPathFamilyAppend
 section
-/- # Concatenate two globally disjoint rainbow path families -/
+
 namespace KotzigPathFamilyAppend
 open Finset
 
@@ -25736,10 +21736,8 @@ theorem append {I V K : Type*} [DecidableEq V] {l m : ℕ}
 end KotzigPathFamilyAppend
 end
 
-
--- Source module: KotzigPathJunctions
 section
-/- # Distinct path junctions between prescribed endpoints -/
+
 namespace KotzigPathJunctions
 open Finset
 
@@ -25787,10 +21785,8 @@ theorem choose {V : Type*} [Fintype V] [DecidableEq V] (m : ℕ)
 end KotzigPathJunctions
 end
 
-
--- Source module: KotzigGroupedJunctions
 section
-/- # Choose all intermediate junctions for a family of paths -/
+
 namespace KotzigGroupedJunctions
 open Finset
 
@@ -25902,10 +21898,8 @@ theorem choose {I V : Type*} [Fintype I] [DecidableEq I] [Fintype V] [DecidableE
 end KotzigGroupedJunctions
 end
 
-
--- Source module: KotzigConnectorTerminals
 section
-/- # Arrange prescribed edges between the endpoints of short connectors -/
+
 namespace KotzigConnectorTerminals
 open Finset
 
@@ -25976,10 +21970,8 @@ theorem arrange {I V : Type*} [Fintype I] [DecidableEq V] {r : ℕ}
 end KotzigConnectorTerminals
 end
 
-
--- Source module: KotzigShortPathTuples
 section
-/- # Convert packed three-edge connectors to indexed simple rainbow paths -/
+
 namespace KotzigShortPathTuples
 open Finset KotzigShortPathPack KotzigRandomSwitcher
 
@@ -26062,10 +22054,8 @@ theorem collective_rainbow {n : ℕ} {I : Type*} (hn : 0 < n) (P : I → Path₃
 end KotzigShortPathTuples
 end
 
-
--- Source module: KotzigConnectedTuples
 section
-/- # Simultaneous short connectors with an indexed vertex array -/
+
 namespace KotzigConnectedTuples
 open Finset KotzigShortPathPack KotzigShortPathTuples KotzigRandomSwitcher
 
@@ -26127,10 +22117,8 @@ theorem connect {n : ℕ} {I : Type*} [Fintype I] [DecidableEq I]
 end KotzigConnectedTuples
 end
 
-
--- Source module: KotzigPathEndConnections
 section
-/- # Attach three-edge connectors at both ends of a rainbow core family -/
+
 namespace KotzigPathEndConnections
 open Finset KotzigRandomSwitcher
 
@@ -26260,10 +22248,8 @@ theorem attach {n k : ℕ} {I : Type*} [Fintype I] [DecidableEq I]
 end KotzigPathEndConnections
 end
 
-
--- Source module: KotzigAlmostCoverPaths
 section
-/- # Finite almost-covering by paths from matching and connector reservoirs -/
+
 namespace KotzigAlmostCoverPaths
 open Finset KotzigRandomSwitcher
 
@@ -26314,10 +22300,8 @@ theorem cover {n l m q δ b : ℕ} (hn : 0 < n)
 end KotzigAlmostCoverPaths
 end
 
-
--- Source module: KotzigAlmostCoverPathPalette
 section
-/- # Almost-cover paths for an arbitrary palette containing the reservoirs -/
+
 namespace KotzigAlmostCoverPathPalette
 open Finset KotzigRandomSwitcher
 
@@ -26372,10 +22356,8 @@ theorem cover {n l m q δ b : ℕ} (hn : 0 < n)
 end KotzigAlmostCoverPathPalette
 end
 
-
--- Source module: KotzigAlmostCoverReservoirs
 section
-/- # Simultaneous reservoirs for the finite almost-cover construction -/
+
 namespace KotzigAlmostCoverReservoirs
 open Finset KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigCyclicPrescribed
   KotzigConditionalRepletion KotzigShortConnections KotzigRainbowPathFamily
@@ -26523,10 +22505,8 @@ theorem failure {n l : ℕ} (hn : 0 < n) (largeN : 16 ≤ n)
 end KotzigAlmostCoverReservoirs
 end
 
-
--- Source module: KotzigAlmostCoverProbability
 section
-/- # Uniform vanishing failure for the almost-cover reservoirs -/
+
 namespace KotzigAlmostCoverProbability
 open Filter Topology KotzigThreshold KotzigReservoir KotzigCoupling KotzigFinishingLaw
   KotzigCyclicPrescribed KotzigAlmostCoverReservoirs
@@ -26583,9 +22563,6 @@ theorem bound (A B P S T L n l : ℕ) (p s t : ℝ)
   unfold error
   linarith only [a,bnd,cnd,d]
 
-/- A common threshold works for every finite coupling with these marginal
-laws. The construction's exact finite size and disjointness conditions are
-kept in AlmostCoverReservoirs.cover. -/
 theorem whp (A B P S T L : ℕ) (ε : ℝ) (ε0 : 0 < ε) : ∀ᶠ n : ℕ in atTop,
     ∀ hn : 0 < n, ∀ r β p c v s t : ℝ,
     1/(scale n:ℝ)^A ≤ r → r ≤ 1/2 → 1/(scale n:ℝ)^B ≤ β → β ≤ 1 →
@@ -26615,13 +22592,8 @@ theorem whp (A B P S T L : ℕ) (ε : ℝ) (ε0 : 0 < ε) : ∀ᶠ n : ℕ in at
 end KotzigAlmostCoverProbability
 end
 
-
--- Source module: KotzigAlmostCoverSplit
 section
-/- # Selecting disjoint almost-cover reservoirs inside the unused pools
-The two parent pools need only their individual laws. The connector field
-is carried through the extension with its full joint law unchanged.
--/
+
 namespace KotzigAlmostCoverSplit
 open Finset Filter Topology KotzigReservoir KotzigCoupling KotzigFinishingLaw
   KotzigCategoricalReservoir KotzigCyclicPrescribed KotzigAlmostCoverReservoirs KotzigThreshold
@@ -26670,8 +22642,6 @@ def Ready {n l : ℕ} (hn : 0 < n) (V : Finset (Host n)) (D : Finset (Fin n))
     Pairwise (fun i j => Disjoint (bitSet (W i)) (bitSet (W j))) ∧
     Pairwise (fun i j => Disjoint (bitSet (C i)) (bitSet (C j))) ∧ Good hn X W C w p R q δ b
 
-/- Failure of existence on the original space is bounded by failure for
-the chosen disjoint pieces on the extended space. -/
 theorem transfer {n l : ℕ} (hn : 0 < n) {Ω : Type*} [Fintype Ω]
     (ρ : Ω → ℝ) (V : Ω → Host n → Bool) (D : Ω → Fin n → Bool)
     (w : Ω → Fin n ⊕ Host n → Bool) (p R : ℝ) (q δ b : ℕ)
@@ -26720,10 +22690,8 @@ theorem whp (A B P S T L : ℕ) (ε : ℝ) (ε0 : 0 < ε) : ∀ᶠ n : ℕ in at
 end KotzigAlmostCoverSplit
 end
 
-
--- Source module: KotzigAlmostCoverParent
 section
-/- # Almost-cover paths using the original unused pools -/
+
 namespace KotzigAlmostCoverParent
 open Finset KotzigReservoir KotzigCoupling KotzigCyclicPrescribed
   KotzigAlmostCoverSplit KotzigAlmostCoverReservoirs KotzigRainbowPathFamily
@@ -26761,10 +22729,8 @@ theorem cover {n l m q δ b : ℕ} (hn : 0 < n)
 end KotzigAlmostCoverParent
 end
 
-
--- Source module: KotzigAlmostCoverBudget
 section
-/- # Rounded matching loss and the almost-cover palette budget -/
+
 namespace KotzigAlmostCoverBudget
 open Filter Topology KotzigThreshold KotzigThresholdFractions
 
@@ -26808,8 +22774,6 @@ theorem palette (n m h l : ℕ) (n0 : 0 < n) (c t : ℝ)
   push_cast
   nlinarith only [overhead,connector,deviation,mr,hr]
 
-/- The rounded loss keeps an inverse-threshold-power density even when
-the number of layers grows. -/
 theorem loss_lower (A : ℕ) : ∀ᶠ n : ℕ in atTop, ∀ h l : ℕ,
     n/(scale n)^A ≤ h → l ≤ scale n →
       n/(scale n)^(A+3) ≤ loss h l ∧
@@ -26855,13 +22819,8 @@ theorem density_upper (n m h l : ℕ) (n0 : 0 < n) (small : m ≤ n/4) (slack : 
 end KotzigAlmostCoverBudget
 end
 
-
--- Source module: KotzigAlmostCoverUniform
 section
-/- # Uniform almost-cover paths for adaptively chosen endpoints and palettes
-The finite parameter inequalities remain explicit; the randomized reservoir
-construction and the universal quantifiers are discharged here.
--/
+
 namespace KotzigAlmostCoverUniform
 open Finset Filter Topology KotzigThreshold KotzigReservoir KotzigCoupling KotzigFinishingLaw
   KotzigCyclicPrescribed KotzigRainbowPathFamily KotzigAlmostCoverSplit KotzigAlmostCoverBudget
@@ -26930,10 +22889,8 @@ theorem whp (A B P S T L : ℕ) (ε : ℝ) (ε0 : 0 < ε) : ∀ᶠ n : ℕ in at
 end KotzigAlmostCoverUniform
 end
 
-
--- Source module: KotzigAlternatingPaths
 section
-/- # Join disjoint three-edge paths by single prescribed-colour edges -/
+
 namespace KotzigAlternatingPaths
 open Finset
 
@@ -26982,67 +22939,11 @@ theorem bridge {V K : Type*} {r : ℕ} (c : V → V → K) (e : (Fin (r+1) × Fi
   rw [eq]
   exact congrArg₂ c (at_index e i.castSucc 3) (at_index e i.succ 0)
 
-theorem assemble {V K : Type*} [DecidableEq V] [DecidableEq K] {r : ℕ}
-    (c : V → V → K) (e : (Fin (r+1) × Fin 4) ↪ V)
-    (internal : Function.Injective (fun p : Fin (r+1) × Fin 3 => c (e (p.1,p.2.castSucc)) (e (p.1,p.2.succ))))
-    (links : Function.Injective (fun i : Fin r => c (e (i.castSucc,3)) (e (i.succ,0))))
-    (separate : Disjoint
-      (univ.image (fun p : Fin (r+1) × Fin 3 => c (e (p.1,p.2.castSucc)) (e (p.1,p.2.succ))))
-      (univ.image (fun i : Fin r => c (e (i.castSucc,3)) (e (i.succ,0))))) :
-    ∃ R : Fin (4*r+4) ↪ V, R 0=e (0,0) ∧ R (Fin.last (4*r+3))=e (Fin.last r,3) ∧
-      univ.image R=univ.image e ∧
-      Function.Injective (fun j : Fin (4*r+3) => c (R j.castSucc) (R j.succ)) ∧
-      univ.image (fun j : Fin (4*r+3) => c (R j.castSucc) (R j.succ)) =
-        univ.image (fun p : Fin (r+1) × Fin 3 => c (e (p.1,p.2.castSucc)) (e (p.1,p.2.succ))) ∪
-        univ.image (fun i : Fin r => c (e (i.castSucc,3)) (e (i.succ,0))) := by
-  classical
-  refine ⟨flatten e,at_index e 0 0,?_,?_,?_,?_⟩
-  · exact at_index e (Fin.last r) 3
-  · ext v
-    constructor
-    · rintro hv
-      obtain ⟨j,_,rfl⟩ := mem_image.mp hv
-      exact mem_image_of_mem e (mem_univ ((⟨j.val/4,by omega⟩ : Fin (r+1)),(⟨j.val%4,by omega⟩ : Fin 4)))
-    · intro hv
-      obtain ⟨⟨i,s⟩,_,rfl⟩ := mem_image.mp hv
-      exact mem_image.mpr ⟨⟨4*i.val+s.val,by omega⟩,mem_univ _,at_index e i s⟩
-  · intro j l eq
-    rcases edge_cases j with ⟨i,s,rfl⟩|⟨i,rfl⟩ <;>
-      rcases edge_cases l with ⟨k,t,rfl⟩|⟨k,rfl⟩ <;> dsimp only at eq
-    · rw [inner c e i s,inner c e k t] at eq
-      have h := @internal (i,s) (k,t) eq
-      exact congrArg (fun p : Fin (r+1) × Fin 3 => innerIndex p.1 p.2) h
-    · rw [inner c e i s,bridge c e k] at eq
-      exact (disjoint_left.mp separate (mem_image_of_mem _ (mem_univ (i,s)))
-        (eq.symm ▸ mem_image_of_mem _ (mem_univ k))).elim
-    · rw [bridge c e i,inner c e k t] at eq
-      exact (disjoint_left.mp separate (mem_image_of_mem _ (mem_univ (k,t)))
-        (eq ▸ mem_image_of_mem _ (mem_univ i))).elim
-    · rw [bridge c e i,bridge c e k] at eq
-      exact congrArg bridgeIndex (links eq)
-  · ext d
-    constructor
-    · intro hd
-      obtain ⟨j,_,rfl⟩ := mem_image.mp hd
-      rcases edge_cases j with ⟨i,s,rfl⟩|⟨i,rfl⟩
-      · rw [inner c e i s]
-        exact mem_union_left _ (mem_image_of_mem _ (mem_univ (i,s)))
-      · rw [bridge c e i]
-        exact mem_union_right _ (mem_image_of_mem _ (mem_univ i))
-    · intro hd
-      rcases mem_union.mp hd with hd|hd
-      · obtain ⟨⟨i,s⟩,_,rfl⟩ := mem_image.mp hd
-        exact mem_image.mpr ⟨innerIndex i s,mem_univ _,inner c e i s⟩
-      · obtain ⟨i,_,rfl⟩ := mem_image.mp hd
-        exact mem_image.mpr ⟨bridgeIndex i,mem_univ _,bridge c e i⟩
-
 end KotzigAlternatingPaths
 end
 
-
--- Source module: KotzigAlternatingFamily
 section
-/- # Simultaneous assembly of alternating connectors and prescribed edges -/
+
 namespace KotzigAlternatingFamily
 open Finset KotzigAlternatingPaths
 
@@ -27114,10 +23015,8 @@ theorem assemble {I V K : Type*} [Fintype I] [DecidableEq V] [DecidableEq K] {r 
 end KotzigAlternatingFamily
 end
 
-
--- Source module: KotzigSmallColourPaths
 section
-/- # Finite simultaneous path cover of a prescribed small colour set -/
+
 namespace KotzigSmallColourPaths
 open Finset KotzigRandomSwitcher
 
@@ -27201,10 +23100,8 @@ theorem cover {n r : ℕ} {I : Type*} [Fintype I] [DecidableEq I]
 end KotzigSmallColourPaths
 end
 
-
--- Source module: KotzigSmallColourCover
 section
-/- # Cover a small colour set by simultaneous equal-length rainbow paths -/
+
 namespace KotzigSmallColourCover
 open Finset KotzigRandomSwitcher
 
@@ -27260,10 +23157,8 @@ theorem cover {n r : ℕ} {I : Type*} [Fintype I] [DecidableEq I]
 end KotzigSmallColourCover
 end
 
-
--- Source module: KotzigSmallCoverReservoirs
 section
-/- # Reservoir conditions for covering an arbitrary small colour set -/
+
 namespace KotzigSmallCoverReservoirs
 open Finset KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigCyclicPrescribed
   KotzigConditionalRepletion KotzigShortConnections KotzigRainbowPathFamily
@@ -27345,10 +23240,8 @@ theorem failure {n : ℕ} (hn : 0 < n) (large : 16 ≤ n)
 end KotzigSmallCoverReservoirs
 end
 
-
--- Source module: KotzigSmallCoverUniform
 section
-/- # Uniform small-colour covering inside a joint random reservoir -/
+
 namespace KotzigSmallCoverUniform
 open Finset Filter Topology KotzigReservoir KotzigCoupling KotzigFinishingLaw
   KotzigCyclicPrescribed KotzigRainbowPathFamily KotzigCategoricalReservoir KotzigThreshold
@@ -27430,16 +23323,8 @@ theorem whp (β : ℝ) (β0 : 0 < β) (β1 : β ≤ 1) (ε : ℝ) (ε0 : 0 < ε)
 end KotzigSmallCoverUniform
 end
 
-
--- Source module: KotzigAffineAvoidance
 section
-/- # Finite avoidance of affine constraints for the Case B path switcher
 
-The length-seven switcher of Montgomery--Pokrovskiy--Sudakov, Lemma 5.2,
-uses three freely chosen increments. Every forbidden equality fixes one
-increment once the other two are fixed. These finite counting lemmas allow
-that coordinate to vary between constraints.
--/
 namespace KotzigAffineAvoidance
 open Finset
 variable {G : Type*} [Fintype G] [DecidableEq G]
@@ -27512,16 +23397,8 @@ theorem avoid {I : Type*} [Fintype I] (f : I → G × G × G → G) (v : I → G
 end KotzigAffineAvoidance
 end
 
-
--- Source module: KotzigPathSwitchCoordinates
 section
-/- # Coordinates of the Case B two-colour path switcher
 
-The five-edge cores in MPS Lemma 5.2 have increments
-[c₁,a,b,-c,-d] and [c₂,d,c,-b,-a], where d=a+b-c-k and c₂=c₁+2k.
-Their common endpoint is c₁+k. The finite avoidance argument works in the
-odd cyclic group itself, with signed increments rather than integer lifts.
--/
 namespace KotzigPathSwitchCoordinates
 open Finset KotzigAffineAvoidance
 variable {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
@@ -27580,16 +23457,8 @@ theorem midpoint {n : ℕ} (c₁ c₂ : Fin (2*n+1)) :
 end KotzigPathSwitchCoordinates
 end
 
-
--- Source module: KotzigPathSwitchAvoidance
 section
-/- # Choosing the three increments of a two-colour path switcher
 
-There are 27 fixed forbidden affine equalities: twelve for internal vertices,
-three for repeated consecutive partial sums, and twelve for equal signed
-colours. Avoiding a further signed forbidden set F costs 4 |F| constraints.
-Every equality fixes one coordinate, so 27 + 4 |F| < |G| suffices.
--/
 namespace KotzigPathSwitchAvoidance
 open Finset KotzigAffineAvoidance KotzigPathSwitchCoordinates
 variable {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
@@ -27781,15 +23650,8 @@ theorem signed_distinct (c k : G) (x : G × G × G)
 end KotzigPathSwitchAvoidance
 end
 
-
--- Source module: KotzigPathSwitchCores
 section
-/- # Simple five-edge cores with interchangeable prescribed colours
 
-This is the algebraic part of MPS Lemma 5.2. The two cores have the same
-endpoints and four common unsigned colours. Translation and the two common
-outer edges are handled separately.
--/
 namespace KotzigPathSwitchCores
 open Finset KotzigLeaf KotzigPathSwitchCoordinates KotzigPathSwitchAvoidance
 
@@ -27898,10 +23760,8 @@ theorem coloured {n : ℕ} (c₁ c₂ : Fin n) (different : c₁ ≠ c₂)
 end KotzigPathSwitchCores
 end
 
-
--- Source module: KotzigSignedColours
 section
-/- # Near-distance colours as unsigned nonzero increments -/
+
 namespace KotzigSignedColours
 open Finset KotzigLeaf KotzigRandomSwitcher
 
@@ -27974,10 +23834,8 @@ theorem avoid {n : ℕ} (hn : 0 < n) (D : Finset (Fin n)) {a : Fin (2*n+1)}
 end KotzigSignedColours
 end
 
-
--- Source module: KotzigPathEntranceShift
 section
-/- # Choosing the common shift for the two-edge absorber entrances -/
+
 namespace KotzigPathEntranceShift
 open Finset
 
@@ -28040,16 +23898,8 @@ theorem choose {n m : ℕ} (s : Fin m → Fin (2*n+1))
 end KotzigPathEntranceShift
 end
 
-
--- Source module: KotzigPathAbsorberEntrance
 section
-/- # Two-edge entrances for a one-of-many colour absorber
 
-All choices share the same endpoint a. Choice i uses the prescribed colour
-c i and a new colour d i; the new colours are distinct and avoid the whole
-prescribed palette. A chain of two-colour switchers will supply all d j
-except d i, leaving a common final palette and the chosen c i.
--/
 namespace KotzigPathAbsorberEntrance
 open Finset KotzigLeaf KotzigRandomSwitcher KotzigSignedColours KotzigPathSwitchCores
 
@@ -28133,16 +23983,8 @@ theorem entrance {n m : ℕ} (hn : 0 < n) (c : Fin m ↪ Fin n)
 end KotzigPathAbsorberEntrance
 end
 
-
--- Source module: KotzigPathSwitchTranslation
 section
-/- # Translating a path switcher between prescribed endpoints
 
-Avoiding vertices forbids at most |S||X| shifts. Each outer edge forbids
-at most |F| shifts. Equality of the two signed outer increments forbids at
-most one more shift in an odd cyclic group. Opposite increments are ruled
-out by choosing the core displacement t different from v-u.
--/
 namespace KotzigPathSwitchTranslation
 open Finset
 
@@ -28204,10 +24046,8 @@ theorem translate {n : ℕ} (u v t : Fin (2*n+1)) (different : t ≠ v-u)
 end KotzigPathSwitchTranslation
 end
 
-
--- Source module: KotzigPathSwitchJoin
 section
-/- # Attaching the two outer edges of a Case B switcher -/
+
 namespace KotzigPathSwitchJoin
 open Finset KotzigPathSwitchCoordinates KotzigPathSwitchCores
 
@@ -28226,10 +24066,6 @@ theorem injective {G : Type*} [AddCommGroup G] (u v z : G) (P : Fin 6 → G)
       exact inj (add_left_cancel eq)
     · rintro ⟨i,eq⟩
       exact right i eq
-
-theorem endpoints {G : Type*} [AddCommGroup G] (u v z : G) (P : Fin 6 → G) :
-    join u v z P 0=u ∧ join u v z P 7=v := by
-  constructor <;> rfl
 
 theorem inner {G : Type*} [AddCommGroup G] (u v z : G) (P : Fin 6 → G) (i : Fin 6) :
     join u v z P i.castSucc.succ = z+P i := by
@@ -28259,10 +24095,8 @@ theorem increments {G : Type*} [AddCommGroup G] (u v z t : G) (P : Fin 6 → G)
 end KotzigPathSwitchJoin
 end
 
-
--- Source module: KotzigPathSwitchAssembly
 section
-/- # Assembling the seven-edge switcher while avoiding prescribed sets -/
+
 namespace KotzigPathSwitchAssembly
 open Finset KotzigLeaf KotzigPathSwitchCoordinates KotzigPathSwitchCores
 open KotzigPathSwitchJoin
@@ -28354,10 +24188,8 @@ theorem assemble {n : ℕ} (c₁ c₂ : Fin n) (different : c₁ ≠ c₂)
 end KotzigPathSwitchAssembly
 end
 
-
--- Source module: KotzigPathSwitchColours
 section
-/- # Colour sequences of the two seven-edge paths -/
+
 namespace KotzigPathSwitchColours
 open Finset KotzigLeaf KotzigRandomSwitcher KotzigPathSwitchCoordinates
 open KotzigPathSwitchJoin KotzigSignedColours
@@ -28429,15 +24261,8 @@ theorem alternative_colours {n : ℕ} (hn : 0 < n) (c₁ c₂ : Fin n) (k : Fin 
 end KotzigPathSwitchColours
 end
 
-
--- Source module: KotzigPathSwitcher
 section
-/- # A length-seven two-colour switcher
 
-The two simple paths have prescribed distinct endpoints, avoid a forbidden
-vertex set internally, and use six common colours plus one prescribed colour.
-This is the finite form of Montgomery--Pokrovskiy--Sudakov Lemma 5.2.
--/
 namespace KotzigPathSwitcher
 open Finset KotzigLeaf KotzigRandomSwitcher KotzigPathSwitchCoordinates
 open KotzigPathSwitchCores KotzigPathSwitchJoin KotzigSignedColours
@@ -28571,10 +24396,8 @@ theorem switcher {n : ℕ} (hn : 0 < n) (c₁ c₂ : Fin n) (different : c₁ �
 end KotzigPathSwitcher
 end
 
-
--- Source module: KotzigPathSwitchPacking
 section
-/- # Packing two-colour path switchers with disjoint supports -/
+
 namespace KotzigPathSwitchPacking
 open Finset KotzigRandomSwitcher
 
@@ -28653,10 +24476,8 @@ theorem pack {n t : ℕ} (hn : 0 < n) (u v : Fin t → Fin (2*n+1))
 end KotzigPathSwitchPacking
 end
 
-
--- Source module: KotzigPathChain
 section
-/- # Concatenating a rainbow chain of paths with disjoint interiors -/
+
 namespace KotzigPathChain
 open Finset KotzigPathAppend
 
@@ -28768,10 +24589,8 @@ theorem chain {V K : Type*} [DecidableEq V] [DecidableEq K] (c : V → V → K)
 end KotzigPathChain
 end
 
-
--- Source module: KotzigPathSwitchSelection
 section
-/- # Selecting a switcher chain that omits one companion colour -/
+
 namespace KotzigPathSwitchSelection
 open Finset KotzigRandomSwitcher KotzigPathSwitchPacking
 
@@ -28893,10 +24712,8 @@ theorem common_palette_card {n t : ℕ} (G : Fin t → Pair n)
 end KotzigPathSwitchSelection
 end
 
-
--- Source module: KotzigPathAbsorberData
 section
-/- # The pieces of the one-in-one-hundred path absorber -/
+
 namespace KotzigPathAbsorberData
 open Finset KotzigRandomSwitcher KotzigPathSwitchPacking
 
@@ -28955,10 +24772,8 @@ theorem prepare {n : ℕ} (hn : 0 < n) (c : Fin 100 ↪ Fin n)
 end KotzigPathAbsorberData
 end
 
-
--- Source module: KotzigTwoEdgePath
 section
-/- # The two-edge path used at an absorber entrance -/
+
 namespace KotzigTwoEdgePath
 open Finset
 
@@ -29000,10 +24815,8 @@ theorem palette {V K : Type*} [DecidableEq K] (c : V → V → K) (u w v : V) :
 end KotzigTwoEdgePath
 end
 
-
--- Source module: KotzigPathEntranceCompletion
 section
-/- # Restoring the omitted colour with a two-edge entrance -/
+
 namespace KotzigPathEntranceCompletion
 open Finset KotzigPathAppend
 
@@ -29078,14 +24891,8 @@ theorem complete {V K : Type*} [DecidableEq V] [DecidableEq K] {l : ℕ}
 end KotzigPathEntranceCompletion
 end
 
-
--- Source module: KotzigPathAbsorber
 section
-/- # A finite one-in-one-hundred path absorber
 
-This is the deterministic 695-edge absorber of MPS Lemma 5.3, with an
-explicit finite avoidance gate and at most 1500 possible internal vertices.
--/
 namespace KotzigPathAbsorber
 open Finset KotzigRandomSwitcher KotzigPathSwitchPacking
 
@@ -29239,10 +25046,8 @@ theorem absorber {n : ℕ} (hn : 0 < n) (c : Fin 100 ↪ Fin n)
 end KotzigPathAbsorber
 end
 
-
--- Source module: KotzigPathAbsorberPack
 section
-/- # Disjoint witnesses for the one-in-one-hundred path absorber -/
+
 namespace KotzigPathAbsorberPack
 open Finset KotzigRandomSwitcher
 
@@ -29298,10 +25103,8 @@ theorem pack {n : ℕ} (hn : 0 < n) (c : Fin 100 ↪ Fin n)
 end KotzigPathAbsorberPack
 end
 
-
--- Source module: KotzigWeightedBlocks
 section
-/- # Independent disjoint blocks with unequal coordinate probabilities -/
+
 namespace KotzigWeightedBlocks
 open Finset KotzigReservoir KotzigCoupling KotzigDegrees
 variable {A I : Type*} [Fintype A] [DecidableEq A] [DecidableEq I]
@@ -29422,10 +25225,8 @@ theorem avoid {V : Type*} [DecidableEq V] (s : Finset I) (block : I → Finset V
 end KotzigWeightedBlocks
 end
 
-
--- Source module: KotzigRandomPathAbsorber
 section
-/- # Random reservoirs retain path absorbers after bounded deletions -/
+
 namespace KotzigRandomPathAbsorber
 open Finset KotzigReservoir KotzigCoupling KotzigPathAbsorberPack
 
@@ -29598,10 +25399,8 @@ theorem uniform_failure {n : ℕ} (hn : 0 < n) (p q : ℝ)
 end KotzigRandomPathAbsorber
 end
 
-
--- Source module: KotzigPathReservoirPacking
 section
-/- # Pack path absorbers for different endpoints and colour requests -/
+
 namespace KotzigPathReservoirPacking
 open Finset KotzigReservoir KotzigCoupling KotzigPathAbsorberPack KotzigRandomPathAbsorber
 
@@ -29650,10 +25449,8 @@ theorem pack {n m k : ℕ} (hn : 0 < n)
 end KotzigPathReservoirPacking
 end
 
-
--- Source module: KotzigPathDistribution
 section
-/- # Select compatible paths from a family of absorbers -/
+
 namespace KotzigPathDistribution
 open Finset KotzigRandomSwitcher KotzigPathAbsorberPack
 
@@ -29718,21 +25515,6 @@ theorem select {n m : ℕ} (hn : 0 < n) (u v : Fin m → Fin (2*n+1))
     simp only [mem_biUnion,mem_insert,mem_union,mem_image,mem_univ,true_and]
     grind
 
-theorem vertices_apart {V : Type*} [DecidableEq V] {m : ℕ}
-    (u v : Fin m → V) (S : Fin m → Finset V) (X : Finset V)
-    (P : Fin m → Fin 696 → V) (first : ∀ i, P i 0=u i) (last : ∀ i, P i 695=v i)
-    (inside : ∀ i (j : Fin 694), P i j.castSucc.succ ∈ S i)
-    (endpoints : ∀ i, {u i,v i} ⊆ X)
-    (distinct : Pairwise (fun i j => Disjoint ({u i,v i} : Finset V) {u j,v j}))
-    (fresh : ∀ i, Disjoint (S i) X) (apart : Pairwise (fun i j => Disjoint (S i) (S j))) :
-    Pairwise (fun i j => Disjoint (univ.image (P i)) (univ.image (P j))) := by
-  intro i j ne
-  apply Disjoint.mono (support (P i) _ _ _ (first i) (last i) (inside i))
-    (support (P j) _ _ _ (first j) (last j) (inside j))
-  exact disjoint_union_left.mpr ⟨disjoint_union_right.mpr ⟨distinct ne,
-    ((fresh j).mono_right (endpoints i)).symm⟩,
-    disjoint_union_right.mpr ⟨(fresh i).mono_right (endpoints j),apart ne⟩⟩
-
 def Paths {n m : ℕ} (hn : 0 < n) (u v : Fin m → Fin (2*n+1))
     (V : Finset (Fin (2*n+1))) (C : Finset (Fin n)) : Prop :=
   ∃ P : Fin m → Fin 696 → Fin (2*n+1),
@@ -29747,44 +25529,11 @@ def Paths {n m : ℕ} (hn : 0 < n) (u v : Fin m → Fin (2*n+1))
         (univ.image (fun s : Fin 695 => nd n hn (P j s.castSucc) (P j s.succ)))) ∧
     univ.biUnion (fun i => univ.image (fun j : Fin 695 => nd n hn (P i j.castSucc) (P i j.succ)))=C
 
-theorem Paths.chain {n m : ℕ} (hn : 0 < n) (a : Fin (m+1) ↪ Fin (2*n+1))
-    (V : Finset (Fin (2*n+1))) (C : Finset (Fin n))
-    (fresh : Disjoint V (univ.image a))
-    (paths : Paths hn (fun i => a i.castSucc) (fun i => a i.succ) V C) :
-    ∃ R : Fin (695*m+1) → Fin (2*n+1), Function.Injective R ∧ R 0=a 0 ∧
-      R (Fin.last (695*m))=a (Fin.last m) ∧
-      (∀ j, R j ∈ univ.image a ∪ V) ∧
-      Function.Injective (fun j : Fin (695*m) => nd n hn (R j.castSucc) (R j.succ)) ∧
-      univ.image (fun j : Fin (695*m) => nd n hn (R j.castSucc) (R j.succ))=C := by
-  classical
-  obtain ⟨P,ok,apart,palettes,colours⟩ := paths
-  let W (i : Fin m) := univ.image (fun s : Fin 694 => P i s.castSucc.succ)
-  have inside (i) : W i ⊆ V := by
-    intro x hx
-    obtain ⟨s,_,rfl⟩ := mem_image.mp hx
-    exact (ok i).2.2.2.1 s
-  obtain ⟨R,inj,first,last,cover,rainbow,image⟩ := KotzigPathChain.chain (nd n hn) 695 m a P W
-    (fun i => (ok i).1) (fun i => (ok i).2.1) (fun i => (ok i).2.2.1)
-    (by
-      intro i j
-      have h := support (P i) _ _ (W i) (ok i).2.1 (ok i).2.2.1
-        (fun s => mem_image_of_mem _ (mem_univ s)) (mem_image_of_mem (P i) (mem_univ j))
-      simpa only [mem_union,mem_insert,mem_singleton,or_assoc] using h)
-    (fun i => fresh.mono_left (inside i)) apart (fun i => (ok i).2.2.2.2) palettes
-  refine ⟨R,inj,first,last,?_,rainbow,image.trans colours⟩
-  intro j
-  rcases mem_union.mp (cover j) with h|h
-  · exact mem_union_left _ h
-  · obtain ⟨i,_,hi⟩ := mem_biUnion.mp h
-    exact mem_union_right _ (inside i hi)
-
 end KotzigPathDistribution
 end
 
-
--- Source module: KotzigGroupedPaths
 section
-/- # Group a simultaneous absorber family into disjoint long paths -/
+
 namespace KotzigGroupedPaths
 open Finset KotzigPathDistribution KotzigRandomSwitcher
 
@@ -29909,13 +25658,8 @@ theorem family {n m t : ℕ} {I : Type*} [Fintype I] [DecidableEq I]
 end KotzigGroupedPaths
 end
 
-
--- Source module: KotzigDistributivePathAbsorber
 section
-/- # Distributive absorption by internally disjoint 695-edge rainbow paths
 
-Finite form of the path-template construction in MPS Lemma 5.6.
--/
 namespace KotzigDistributivePathAbsorber
 open Finset KotzigReservoir KotzigCoupling KotzigPathAbsorberPack KotzigRandomPathAbsorber
 open KotzigPathDistribution KotzigRandomSwitcher
@@ -29989,38 +25733,11 @@ theorem absorber {n h k b : ℕ} (hn : 0 < n) (large : 100 ≤ n) (hh : 0 < h)
     · rw [colours,image]
       exact (union_assoc B D F).symm
 
-theorem chain {n h k b : ℕ} (hn : 0 < n) (large : 100 ≤ n) (hh : 0 < h)
-    (w : Fin n ⊕ Fin (2*n+1) → Bool) (good : Good hn b w)
-    (a : Fin (3*h+1) ↪ Fin (2*n+1)) (D C : Finset (Fin n))
-    (dpool : D ⊆ rainbowPool w) (dis : Disjoint D C)
-    (size : D.card+k=3*h) (ks : k ≤ C.card) (cs : C.card ≤ h)
-    (room : (3*h+1)+(D ∪ C).card+2194*(3*h) ≤ b) :
-    ∃ U A, U ⊆ bitSet (fun x => w (.inr x)) ∧ Disjoint U (univ.image a) ∧
-      U.card ≤ 1500*(3*h) ∧ A ⊆ rainbowPool w ∧ Disjoint A C ∧ A.card=695*(3*h)-k ∧
-      ∀ F ⊆ C, F.card=k → ∃ R : Fin (695*(3*h)+1) → Fin (2*n+1),
-        Function.Injective R ∧ R 0=a 0 ∧ R (Fin.last (695*(3*h)))=a (Fin.last (3*h)) ∧
-        (∀ j, R j ∈ univ.image a ∪ U) ∧
-        Function.Injective (fun j : Fin (695*(3*h)) => nd n hn (R j.castSucc) (R j.succ)) ∧
-        univ.image (fun j : Fin (695*(3*h)) => nd n hn (R j.castSucc) (R j.succ))=A ∪ F := by
-  classical
-  have uv (i : Fin (3*h)) : a i.castSucc ≠ a i.succ := by
-    intro eq
-    have val := congrArg Fin.val (a.injective eq)
-    simp only [Fin.val_castSucc,Fin.val_succ] at val
-    omega
-  have cap : (univ.image a).card+(D ∪ C).card+2194*(3*h) ≤ b := by
-    simpa [card_image_of_injective _ a.injective] using room
-  obtain ⟨U,A,up,uf,us,ap,af,ac,paths⟩ := absorber hn large hh w good
-    (fun i => a i.castSucc) (fun i => a i.succ) uv (univ.image a) D C dpool dis size ks cs cap
-  exact ⟨U,A,up,uf,us,ap,af,ac,fun F fc fs => Paths.chain hn a U (A ∪ F) uf (paths F fc fs)⟩
-
 end KotzigDistributivePathAbsorber
 end
 
-
--- Source module: KotzigLongPathAbsorber
 section
-/- # A simultaneous family of long distributive path absorbers -/
+
 namespace KotzigLongPathAbsorber
 open Finset KotzigReservoir KotzigCoupling KotzigRandomPathAbsorber KotzigRandomSwitcher
 
@@ -30104,10 +25821,8 @@ theorem with_junctions {n h k b r : ℕ} {I : Type*} [Fintype I] [DecidableEq I]
 end KotzigLongPathAbsorber
 end
 
-
--- Source module: KotzigAbsorbingPathFamily
 section
-/- # An exact absorbing family with its palette chosen in advance -/
+
 namespace KotzigAbsorbingPathFamily
 open Finset KotzigReservoir KotzigCoupling KotzigRandomPathAbsorber KotzigRandomSwitcher
   KotzigRainbowPathFamily
@@ -30145,10 +25860,8 @@ theorem choose {n h t b r : ℕ} {I : Type*} [Fintype I] [DecidableEq I]
 end KotzigAbsorbingPathFamily
 end
 
-
--- Source module: KotzigPathAbsorberProbability
 section
-/- # Quantitative decay for the simultaneous random path absorber -/
+
 namespace KotzigPathAbsorberProbability
 open Finset Filter Topology KotzigCoupling KotzigRandomPathAbsorber KotzigThreshold
 
@@ -30216,33 +25929,11 @@ theorem tendsto_error (C : ℕ) (c : ℝ) (c0 : 0 < c) (s : ℕ → ℝ)
       mul_le_mul poly tail (Real.exp_pos _).le (by positivity)
     _ = _ := by ring
 
-set_option maxRecDepth 4096 in
-theorem survival_lower (A B n : ℕ) (p q : ℝ)
-    (hp : 1/(scale n:ℝ)^A ≤ p) (hq : 1/(scale n:ℝ)^B ≤ q) :
-    1/(scale n:ℝ)^(A*1500+B*694) ≤ p^1500*q^694 := by
-  have D0 : (0:ℝ) < scale n := by exact_mod_cast scale_pos n
-  have p0 : 0 ≤ p := (by positivity : 0 ≤ 1/(scale n:ℝ)^A).trans hp
-  calc
-    _ = (1/(scale n:ℝ)^A)^1500*(1/(scale n:ℝ)^B)^694 := by
-      rw [div_pow,div_pow,one_pow,one_pow,one_div_mul_one_div,← pow_mul,← pow_mul,← pow_add]
-    _ ≤ _ := mul_le_mul (pow_le_pow_left₀ (by positivity) hp _)
-      (pow_le_pow_left₀ (by positivity) hq _) (by positivity) (pow_nonneg p0 _)
-
-theorem density_decay (A B : ℕ) (p q : ℕ → ℝ)
-    (hp : ∀ᶠ n in atTop, 1/(scale n:ℝ)^A ≤ p n)
-    (hq : ∀ᶠ n in atTop, 1/(scale n:ℝ)^B ≤ q n) :
-    Tendsto (error (fun n => p n^1500*q n^694)) atTop (𝓝 0) := by
-  apply tendsto_error (A*1500+B*694) 1 (by norm_num)
-  filter_upwards [hp,hq] with n hn hn'
-  exact survival_lower A B n (p n) (q n) hn hn'
-
 end KotzigPathAbsorberProbability
 end
 
-
--- Source module: KotzigAbsorbingUniform
 section
-/- # Uniform absorbing path families in a random reservoir -/
+
 namespace KotzigAbsorbingUniform
 open Finset Filter Topology KotzigReservoir KotzigCoupling KotzigFinishingLaw
   KotzigCyclicPrescribed KotzigRainbowPathFamily KotzigPathAbsorberProbability
@@ -30370,10 +26061,8 @@ theorem whp (η : ℝ) (η0 : 0 < η) (η1 : η ≤ 1) (ε : ℝ) (ε0 : 0 < ε)
 end KotzigAbsorbingUniform
 end
 
-
--- Source module: KotzigPathPaletteBalance
 section
-/- # Exact colour bookkeeping for the three-stage path finisher -/
+
 namespace KotzigPathPaletteBalance
 open Finset
 
@@ -30448,10 +26137,8 @@ theorem balance {K : Type*} [DecidableEq K] (A B D G F : Finset K) (s t u v : �
 end KotzigPathPaletteBalance
 end
 
-
--- Source module: KotzigExactPathAssembly
 section
-/- # Three-stage exact-palette assembly for the Case B path finisher -/
+
 namespace KotzigExactPathAssembly
 open Finset KotzigRainbowPathFamily
 
@@ -30498,14 +26185,8 @@ theorem assemble {I J H V K : Type*} [Fintype I] [Fintype J] [Fintype H]
 end KotzigExactPathAssembly
 end
 
-
--- Source module: KotzigExactPathFinisher
 section
-/- # Choose the absorbing palette before the two covering stages
 
-This is the finite assembly in MPS Section 5.5. The three construction
-properties below remain hypotheses until the random reservoirs are supplied.
--/
 namespace KotzigExactPathFinisher
 open Finset KotzigRainbowPathFamily
 
@@ -30582,10 +26263,8 @@ theorem finish {I J H V K : Type*} [Fintype I] [Fintype J] [Fintype H]
 end KotzigExactPathFinisher
 end
 
-
--- Source module: KotzigPathStageAssembly
 section
-/- # Combining the three uniform path properties at a common length -/
+
 namespace KotzigPathStageAssembly
 open Finset KotzigReservoir KotzigCoupling KotzigCyclicPrescribed KotzigRainbowPathFamily
 
@@ -30645,10 +26324,8 @@ theorem finish {n m₁ m₂ m₃ k s t h : ℕ} (hn : 0 < n)
 end KotzigPathStageAssembly
 end
 
-
--- Source module: KotzigPathStageCounts
 section
-/- # Finite rounding bounds for the small-cover and absorbing path counts -/
+
 namespace KotzigPathStageCounts
 
 def smallCount (s k : ℕ) : ℕ := (5*s+k-1)/k
@@ -30686,8 +26363,6 @@ theorem leftover (B s k : ℕ) (large : 24 ≤ k) (slack : k ≤ s) (res : k%12=
   dsimp [t]
   omega
 
-/- The full absorber deletion budget costs at most four times its total
-path length. This bounds the budget without any real-valued rounding. -/
 theorem absorber_budget (m r h : ℕ) (pieces : m*(r+1)=3*h) :
     m*(r+2)+4*h+2194*(3*h) ≤ 4*(m*(695*(r+1))) := by
   have count : m ≤ 3*h := by nlinarith only [pieces]
@@ -30708,10 +26383,8 @@ theorem absorber_rounding (B k : ℕ) (k0 : 0 < k) :
 end KotzigPathStageCounts
 end
 
-
--- Source module: KotzigPathFinishingProperty
 section
-/- # An exact path-finishing property uniform over endpoints and palettes -/
+
 namespace KotzigPathFinishingProperty
 open Finset KotzigReservoir KotzigCoupling KotzigCyclicPrescribed KotzigRainbowPathFamily
   KotzigPathStageCounts
@@ -30761,10 +26434,8 @@ theorem of_stages {n m₁ m₃ k s h : ℕ} (hn : 0 < n) (large : 24 ≤ k) (sla
 end KotzigPathFinishingProperty
 end
 
-
--- Source module: KotzigAlmostCoverAllocation
 section
-/- # Explicit density costs of the rounded almost-cover construction -/
+
 namespace KotzigAlmostCoverAllocation
 open KotzigAlmostCoverBudget
 
@@ -30842,10 +26513,8 @@ theorem fixed_gates {n m s l : ℕ} (n0 : 0 < n) (ε ξ p : ℝ)
 end KotzigAlmostCoverAllocation
 end
 
-
--- Source module: KotzigAlmostCoverScales
 section
-/- # Inverse-threshold lower bounds for the almost-cover densities -/
+
 namespace KotzigAlmostCoverScales
 open Filter Topology KotzigThreshold KotzigThresholdFractions KotzigAlmostCoverBudget
 
@@ -30924,13 +26593,8 @@ theorem connectors (ξ : ℝ) (ξ0 : 0 < ξ) (ξ1 : ξ ≤ 1) (C : ℕ) (C0 : 0 
 end KotzigAlmostCoverScales
 end
 
-
--- Source module: KotzigAlmostCoverChosen
 section
-/- # Almost-cover probability with the chosen rounded parameters
-All numerical gates are discharged uniformly in the admissible path length
-and in the first-stage count between the stated coverage bounds.
--/
+
 namespace KotzigAlmostCoverChosen
 open Finset Filter Topology KotzigThreshold KotzigThresholdFractions KotzigReservoir
   KotzigCoupling KotzigFinishingLaw KotzigCyclicPrescribed KotzigAlmostCoverBudget
@@ -30996,10 +26660,8 @@ theorem whp (C : ℕ) (C4 : 4 ≤ C) (p ξ : ℝ) (p0 : 0 < p) (p1 : p ≤ 1/2)
 end KotzigAlmostCoverChosen
 end
 
-
--- Source module: KotzigPathDensityHierarchy
 section
-/- # Fixed densities meeting the small-cover and absorbing budgets -/
+
 namespace KotzigPathDensityHierarchy
 open KotzigPathStageCounts
 
@@ -31106,10 +26768,8 @@ theorem budgets (η ε : ℝ) (η0 : 0 < η) (η1 : η ≤ 1) (small : η ≤ ε
 end KotzigPathDensityHierarchy
 end
 
-
--- Source module: KotzigRoundedPathStages
 section
-/- # Uniform rounding of the stage counts over admissible path lengths -/
+
 namespace KotzigRoundedPathStages
 open Filter Topology KotzigThreshold KotzigPathStageCounts
 
@@ -31204,10 +26864,8 @@ theorem partition {n M m₂ m₃ s k C : ℕ} (k0 : 0 < k) (C0 : 0 < C)
 end KotzigRoundedPathStages
 end
 
-
--- Source module: KotzigOtherPathStagesChosen
 section
-/- # Small-cover and absorber probabilities with the rounded stage counts -/
+
 namespace KotzigOtherPathStagesChosen
 open Finset Filter Topology KotzigThreshold KotzigReservoir KotzigCoupling KotzigFinishingLaw
   KotzigCyclicPrescribed KotzigPathStageCounts KotzigPathDensityHierarchy
@@ -31262,10 +26920,8 @@ theorem absorbing (η : ℝ) (η0 : 0 < η) (η1 : η ≤ 1) (e : ℝ) (e0 : 0 <
 end KotzigOtherPathStagesChosen
 end
 
-
--- Source module: KotzigPathFinishingProbability
 section
-/- # Simultaneous exact path finishing for all endpoints and palettes -/
+
 namespace KotzigPathFinishingProbability
 open Finset Filter Topology KotzigThreshold KotzigReservoir KotzigCoupling KotzigFinishingLaw
   KotzigCyclicPrescribed KotzigPathStageCounts KotzigPathDensityHierarchy KotzigPathFinishingProperty
@@ -31385,13 +27041,8 @@ theorem whp (C : ℕ) (C4 : 4 ≤ C) (p η : ℝ) (p0 : 0 < p) (p1 : p ≤ 1/2)
 end KotzigPathFinishingProbability
 end
 
-
--- Source module: KotzigPathReservoirSplit
 section
-/- # Three disjoint joint fields inside the near-embedding reserve
-The main vertex and colour fields keep their original marginal laws, and
-every original event is preserved under projection.
--/
+
 namespace KotzigPathReservoirSplit
 open Finset KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigCyclicPrescribed
   KotzigCategoricalReservoir KotzigPathFinishingProperty
@@ -31456,10 +27107,8 @@ theorem split {n : ℕ} {Ω : Type*} [Fintype Ω]
 end KotzigPathReservoirSplit
 end
 
-
--- Source module: KotzigParentPathFinishing
 section
-/- # Exact path finishing using the original near-embedding reservoirs -/
+
 namespace KotzigParentPathFinishing
 open Finset Filter Topology KotzigThreshold KotzigReservoir KotzigCoupling KotzigFinishingLaw
   KotzigCyclicPrescribed KotzigRainbowPathFamily KotzigPathStageCounts KotzigPathDensityHierarchy
@@ -31532,10 +27181,8 @@ theorem whp (C : ℕ) (C4 : 4 ≤ C) (p η q : ℝ) (p0 : 0 < p) (p1 : p ≤ 1/2
 end KotzigParentPathFinishing
 end
 
-
--- Source module: KotzigPathFinishingReindex
 section
-/- # The exact path finisher with a single finite path index -/
+
 namespace KotzigPathFinishingReindex
 open Finset KotzigRainbowPathFamily KotzigCyclicPrescribed KotzigReservoir KotzigCoupling
 
@@ -31597,10 +27244,8 @@ theorem family {n m m₁ m₂ m₃ k : ℕ} (hn : 0 < n) (count : m₁+m₂+m₃
 end KotzigPathFinishingReindex
 end
 
-
--- Source module: KotzigBarePathCompletion
 section
-/- # Finite completion of a tree with disjoint bare paths -/
+
 namespace KotzigBarePathCompletion
 open Classical Finset SimpleGraph KotzigWalkBlocks KotzigBarePathCore KotzigBarePathShortcut
   KotzigCyclicPrescribed KotzigRandomSwitcher KotzigCoreLeaves KotzigReservoir KotzigCoupling
@@ -31642,10 +27287,8 @@ theorem complete (F : Blocks G (k+1) m) (large : 2 ≤ k)
 end KotzigBarePathCompletion
 end
 
-
--- Source module: KotzigFixedNearScales
 section
-/- # Near-embedding gates with fixed positive reservoir densities -/
+
 namespace KotzigFixedNearScales
 open Filter Topology KotzigThreshold KotzigThresholdFractions KotzigCaseANearScales
 
@@ -31687,10 +27330,8 @@ theorem gates (q β : ℝ) (q0 : 0 < q) (β0 : 0 < β) : ∀ᶠ n in atTop,
 end KotzigFixedNearScales
 end
 
-
--- Source module: KotzigBarePathDensity
 section
-/- # Missing-vertex density after selecting and shortening bare paths -/
+
 namespace KotzigBarePathDensity
 open Filter Topology KotzigThreshold KotzigThresholdFractions
 
@@ -31755,10 +27396,8 @@ theorem bounds (C : ℕ) (C0 : 0 < C) : ∀ᶠ n : ℕ in atTop,
 end KotzigBarePathDensity
 end
 
-
--- Source module: KotzigBarePathGeometry
 section
-/- # Core size and retained-density gates for Case B -/
+
 namespace KotzigBarePathGeometry
 open Filter Topology KotzigThreshold KotzigThresholdFractions KotzigCaseANearScales
   KotzigBarePathDensity
@@ -31827,10 +27466,8 @@ theorem density_gates (C : ℕ) (C400 : 400 ≤ C) (e : ℝ)
 end KotzigBarePathGeometry
 end
 
-
--- Source module: KotzigFixedNearError
 section
-/- # Vanishing near-embedding error at fixed positive densities -/
+
 namespace KotzigFixedNearError
 open Filter Topology KotzigThreshold KotzigCaseANearScales KotzigAnchoredCompletionFinite
 
@@ -31906,10 +27543,8 @@ theorem tendsto_error (q β : ℝ) (q0 : 0 < q) (β0 : 0 < β) :
 end KotzigFixedNearError
 end
 
-
--- Source module: KotzigFixedNearEmbedding
 section
-/- # Whole-tree near embedding with fixed-density reservoirs -/
+
 namespace KotzigFixedNearEmbedding
 open Classical Filter Topology Finset SimpleGraph KotzigReservoir KotzigCoupling KotzigFinishingLaw
   KotzigCyclicPrescribed KotzigStarCore KotzigAnchoredStarsFinite KotzigExactRequest
@@ -31980,10 +27615,8 @@ theorem whole (C : ℕ) (C400 : 400 ≤ C) (q : ℝ) (q0 : 0 < q) (q6 : 6*q ≤ 
 end KotzigFixedNearEmbedding
 end
 
-
--- Source module: KotzigBarePathNearEmbedding
 section
-/- # Near embedding of the shortcut tree under the Case B hypotheses -/
+
 namespace KotzigBarePathNearEmbedding
 open Classical Filter Topology Finset SimpleGraph KotzigReservoir KotzigCoupling KotzigFinishingLaw
   KotzigCyclicPrescribed KotzigStarCore KotzigExactRequest KotzigWalkBlocks
@@ -32036,10 +27669,8 @@ theorem embed (C : ℕ) (C400 : 400 ≤ C) (q : ℝ) (q0 : 0 < q) (q6 : 6*q ≤ 
 end KotzigBarePathNearEmbedding
 end
 
-
--- Source module: KotzigNearPaletteThinning
 section
-/- # Thinning the near-embedding colour reserve while preserving the coupling -/
+
 namespace KotzigNearPaletteThinning
 open Finset SimpleGraph KotzigReservoir KotzigCoupling KotzigFinishingLaw KotzigCyclicPrescribed
   KotzigExactRequest KotzigStarCore KotzigCategoricalReservoir
@@ -32089,10 +27720,8 @@ theorem thin {n : ℕ} (hn : 0 < n) {A Ω : Type*} [Fintype Ω]
 end KotzigNearPaletteThinning
 end
 
-
--- Source module: KotzigPathStagePartition
 section
-/- # The chosen three path-stage counts sum to the selected path count -/
+
 namespace KotzigPathStagePartition
 open Filter Topology KotzigThreshold KotzigPathDensityHierarchy KotzigPathStageCounts
 
@@ -32125,10 +27754,8 @@ theorem chosen (C : ℕ) (C0 : 0 < C) (η : ℝ) (η0 : 0 < η) (η1 : η ≤ 1)
 end KotzigPathStagePartition
 end
 
-
--- Source module: KotzigCaseBPrepared
 section
-/- # A rainbow embedding from the prepared Case B bare-path family -/
+
 namespace KotzigCaseBPrepared
 open Classical Filter Topology Finset SimpleGraph KotzigReservoir KotzigCoupling KotzigFinishingLaw
   KotzigCyclicPrescribed KotzigStarCore KotzigExactRequest KotzigWalkBlocks
@@ -32208,10 +27835,8 @@ theorem embedding : ∀ᶠ n in atTop,
 end KotzigCaseBPrepared
 end
 
-
--- Source module: KotzigCaseBCatalogue
 section
-/- # Catalogue Case B: the complete bare-path rainbow construction -/
+
 namespace KotzigCaseBCatalogue
 open Classical Filter Topology Finset SimpleGraph KotzigThreshold KotzigCyclicPrescribed
 
@@ -32259,7 +27884,6 @@ theorem caseB : ∀ᶠ (n : ℕ) in atTop,
 
 end KotzigCaseBCatalogue
 end
-
 
 theorem KotzigRootValidation.caseA :
     OMA.R_Arxiv_2001_02665_kotzig_conjecture_large_R1.H1 := by
