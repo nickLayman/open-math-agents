@@ -91,4 +91,19 @@ theorem absorber_capacity {n m r h : ℕ} (η : ℝ)
   unfold coverDensity
   linarith only [lower,Nat.cast_nonneg (α:=ℝ) h]
 
+theorem budgets (η ε : ℝ) (η0 : 0 < η) (η1 : η ≤ 1) (small : η ≤ ε) :
+    let a := absorbFraction η
+    let β := coverDensity η
+    let ξ := slackDensity β
+    0 < ξ ∧ ξ ≤ ε/1000 ∧ 6*ξ+a ≤ ε/4 ∧ ξ/16+β+η ≤ 2*η ∧ 5*ξ ≤ β/4 := by
+  intro a β ξ
+  obtain ⟨a0,ab,β0,β1⟩ := densities η η0 η1
+  have power : β^5 ≤ β := by
+    simpa only [pow_one] using pow_le_pow_of_le_one β0.le β1 (by decide : 1 ≤ 5)
+  have lower : 0 < ξ := div_pos (pow_pos β0 _) (by norm_num)
+  have bound : ξ ≤ β/1000000 := div_le_div_of_nonneg_right power (by norm_num)
+  have equation : 10000*β=a := by dsimp [β,a,coverDensity]; ring
+  change a ≤ η/1000000000000 at ab
+  refine ⟨lower,?_,?_,?_,?_⟩ <;> linarith only [bound,equation,ab,η0,small,β0]
+
 end KotzigPathDensityHierarchy
