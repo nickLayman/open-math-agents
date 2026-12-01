@@ -6,6 +6,15 @@ namespace KotzigPathFinishingProperty
 open Finset KotzigReservoir KotzigCoupling KotzigCyclicPrescribed KotzigRainbowPathFamily
   KotzigPathStageCounts
 
+def Separated {n : ℕ} (V : Finset (Host n)) (D : Finset (Fin n))
+    (w₁ w₂ w₃ : Fin n ⊕ Host n → Bool) : Prop :=
+  Disjoint V (bitSet (fun x => w₁ (.inr x))) ∧ Disjoint D (rainbowPool w₁) ∧
+    Disjoint (D ∪ rainbowPool w₁) (rainbowPool w₂ ∪ rainbowPool w₃) ∧
+    Disjoint (rainbowPool w₂) (rainbowPool w₃) ∧
+    Disjoint (V ∪ bitSet (fun x => w₁ (.inr x))) (bitSet (fun x => w₂ (.inr x))) ∧
+    Disjoint (V ∪ bitSet (fun x => w₁ (.inr x)) ∪ bitSet (fun x => w₂ (.inr x)))
+      (bitSet (fun x => w₃ (.inr x)))
+
 def Finishes {n : ℕ} (hn : 0 < n) (m₁ m₂ m₃ k : ℕ)
     (V : Finset (Host n)) (D : Finset (Fin n)) (w₁ w₂ w₃ : Fin n ⊕ Host n → Bool) : Prop :=
   ∀ ends : (((Fin m₁ ⊕ Fin m₂) ⊕ Fin m₃) × Fin 2) ↪ Host n,
