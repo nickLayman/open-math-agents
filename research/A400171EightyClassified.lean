@@ -114,6 +114,18 @@ theorem eighty_omission_excludes_multiplier {q m u : ℕ} (hq : q.Prime)
   have one : u = 1 := Nat.eq_of_mul_eq_mul_right values.2 (by simpa using eq.symm)
   omega
 
+/-- Each classified omitted product has a checked fixed-prefix obstruction,
+which can also constrain larger omitted products containing it. -/
+theorem eighty_obstruction_witness {m : ℕ} (shape : m ∈ obstructionData80.map Prod.fst) :
+    ∃ p, p.Prime ∧ p ≤ 8807 ∧ ¬p ∣ m ∧
+      primorialLog (primorial p) ≡ primorialLog m [MOD p] := by
+  obtain ⟨⟨m',p,l,d⟩, member, eq⟩ := List.mem_map.mp shape
+  change m' = m at eq
+  subst m'
+  obtain ⟨hp,bound,absent,_,_⟩ := witness_metadata80 (m,p,l,d) member
+  exact ⟨p,hp,bound,absent,(family_checked80 hp bound (m,p,l,d) member).1 rfl⟩
+
 end A400171
 #print axioms A400171.classify_eighty_obstruction_complements
 #print axioms A400171.eighty_omission_excludes_multiplier
+#print axioms A400171.eighty_obstruction_witness
